@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/mad01/belt/compare/v3.1.8...v3.2.0) (2026-12-28)
+
+
+### Features
+
+* build, test and release from this repo ([#1](https://github.com/mad01/belt/issues/1)) ([a201374](https://github.com/mad01/belt/commit/a20137472f2ebd672d072979cb4914dc9274f4c3))
+
 ## [3.1.8](https://github.com/mad01/thismoon/compare/belt/v3.1.7...belt/v3.1.8) (2026-12-19)
 
 
