@@ -28,7 +28,7 @@ func filesShifted(unsure error) bool {
 // an ignored one the end overwrites.
 func fileShifter(steps []walkStep, i int, beside bool) error {
 	for j, o := range steps {
-		if j != i && (j < i || beside) && shiftsFiles(o) {
+		if j != i && (j < i || beside) && shiftsFiles(o) && !leavesShell(o, steps[i]) {
 			return shiftedFiles{sameCommandStep(o)}
 		}
 	}

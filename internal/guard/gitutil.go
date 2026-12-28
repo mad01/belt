@@ -235,6 +235,9 @@ type shellWalk struct {
 	sureBefore bool
 	justMoved  bool
 	moveFrom   string
+	// forkFrom is where the shell goes back to when a cd read as failed ends
+	// its && list, "" for no such cd (forkMove).
+	forkFrom string
 	// input is the text walkCommands walks, the shell's whole input, where
 	// bash 3.2 reads a $( ) on to the end (whole). It is "" in a child walk.
 	input string
@@ -262,6 +265,14 @@ func (w *shellWalk) dirSure() bool {
 		return w.run == w.moveRun
 	}
 	return w.outerSure
+}
+
+// sureDir is dir when it is sure (dirSure), else "".
+func (w *shellWalk) sureDir() string {
+	if !w.dirSure() {
+		return ""
+	}
+	return w.dir
 }
 
 // pwdKnown reports whether $PWD in the words of the command the walk is at
@@ -348,11 +359,17 @@ func (w *shellWalk) settleMove() {
 // does not count: bash and sh print an error for a return outside a
 // function and run on in the same directory.
 func leavesOnFail(c shellCmd, tokens []string) bool {
-	if c.before != jointOr || c.after == jointPipe || c.after == jointBg || tokens[0] != "exit" {
+	return c.before == jointOr && c.after != jointPipe && c.after != jointBg &&
+		leavesWith("exit", tokens)
+}
+
+// leavesWith reports whether tokens are the builtin name, exit or return,
+// alone or with a status written as a number.
+func leavesWith(name string, tokens []string) bool {
+	if len(tokens) == 0 || len(tokens) > 2 || tokens[0] != name {
 		return false
 	}
-	return len(tokens) == 1 ||
-		len(tokens) == 2 && strings.Trim(tokens[1], "0123456789") == "" && tokens[1] != ""
+	return len(tokens) == 1 || tokens[1] != "" && strings.Trim(tokens[1], "0123456789") == ""
 }
 
 // gitRepoEnvNames are the environment variables that point git at another
@@ -384,10 +401,12 @@ func (w *shellWalk) noteGitEnv(tokens []string) {
 // runs git elsewhere. It is so too for a segment that names a directory
 // word the walk cannot place (hereKnown): after a command that may set PWD
 // or move the shell unseen, or in nested script text. A $PWD in its -C
-// target is then unknown.
+// target is then unknown. A walk with a cdFork reads one cd both ways, so
+// any other folder that is not sure (dirSure) is unknown there.
 func (w *shellWalk) gitDir(tokens []string) string {
 	pre, _ := beforeGit(tokens)
 	if w.gitEnv || mentionsName(strings.Join(pre, " "), gitRepoEnvNames) ||
+		(w.mem.fork != nil && !w.dirSure()) ||
 		(!w.hereKnown() && namesHere(strings.Join(tokens, " "))) {
 		return ""
 	}

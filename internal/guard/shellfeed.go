@@ -34,6 +34,11 @@ type walkMemory struct {
 	// git message heredoc a core.fsmonitor command may run (fsmonitorRuns).
 	fsmonitorSet bool
 	hooked       bool
+	// fork is the reading of a cd that may have failed the discard guards
+	// ask for (passesBothWays), nil for a walk with one reading. exitSet
+	// marks a command that gives exit another meaning (redefinesExit).
+	fork    *cdFork
+	exitSet bool
 }
 
 // maxDerivedTexts bounds how many texts one command's walk reads that it

@@ -3,7 +3,7 @@
 Moved from thismoon [ADR-0033](https://github.com/mad01/thismoon/blob/main/docs/adr/0033-belt-named-in-place-edit-passes.md) when belt left that repo.
 
 **Date:** 2026-11-23
-**Status:** Accepted
+**Status:** Accepted, amended 2026-12-28
 
 **Scope:** belt, the file-discard guard.
 
@@ -34,3 +34,11 @@ variable take the ladder. This is a false allow by design:
 The deny text for a rewrite asks to commit first, add a backup suffix, or
 use the Edit tool. A wrong script over a named file is not caught. A named
 edit of a build file still leaves a later build in the same command unread.
+
+## Amendment (2026-12-28)
+
+A named edit passes whatever folder the shell is in, so it never turned on a
+`cd` that may have failed. The files a glob hands the edit do. After one such
+`cd`, as in `cd x; sed -i 's/a/b/' *.md`, they now take the ladder in both
+folders the shell may be in, and the edit passes when both pass
+(docs/adr/0010, second amendment).

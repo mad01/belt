@@ -217,13 +217,37 @@ func (g *GitDiscard) Event() string { return EventBash }
 // as data (bash32Hinted), and one for a step of a heredoc an interpreter
 // reads says which Python heredoc passes (interpHinted). A command that is
 // one Python heredoc script-deny-list proves inert (inertPythonHeredoc) runs
-// no git, and a lookup whose output runs nowhere (printsOnly) runs none.
+// no git, and a lookup whose output runs nowhere (printsOnly) runs none. A
+// command that denies only because one cd in it may have failed passes when
+// it passes in either folder (passesBothWays). The text a command only
+// writes to a file is left out (maskWriter).
 func (g *GitDiscard) Check(in Input) *Denial {
+	in.Command = maskWriter(in.Command)
 	if _, inert := inertPythonHeredoc(in.Command); inert {
 		return nil
 	}
+	lookups, cancel := context.WithTimeout(context.Background(), g.lookupBudget)
+	defer cancel()
+	statuses, cancelStatuses := context.WithTimeout(context.Background(), g.statusBudget)
+	defer cancelStatuses()
+	d := g.checkRead(statuses, lookups, in, nil)
+	if d == nil || passesBothWays(in.Command, in.Cwd, func(fork *cdFork) bool {
+		return g.checkRead(statuses, lookups, in, fork) == nil
+	}) {
+		return nil
+	}
+	return d
+}
+
+// checkRead judges the command read as fork says (shellWalk.forked), with
+// the ref lookups and the status calls bounded by lookups and statuses.
+func (g *GitDiscard) checkRead(
+	statuses, lookups context.Context,
+	in Input,
+	fork *cdFork,
+) *Denial {
 	var steps []walkStep
-	walkDiscards(in.Command, in.Cwd, func(s walkStep) { steps = append(steps, s) })
+	newDiscardWalk(in.Command, in.Cwd).forked(fork).walk(func(s walkStep) { steps = append(steps, s) })
 	scope := &stepScope{
 		steps:   steps,
 		beside:  runsBeside(in.Command),
@@ -231,10 +255,6 @@ func (g *GitDiscard) Check(in Input) *Denial {
 		env:     expansionEnv(steps, g.env),
 	}
 	quiet := printsOnly(in.Command, 0)
-	lookups, cancel := context.WithTimeout(context.Background(), g.lookupBudget)
-	defer cancel()
-	statuses, cancelStatuses := context.WithTimeout(context.Background(), g.statusBudget)
-	defer cancelStatuses()
 	for i, s := range steps {
 		if quiet && looksUp(s) {
 			continue
@@ -712,7 +732,7 @@ func proofBlocker(steps []walkStep, i int, beside bool) error {
 		return notListed("a redirection on it writes a file")
 	}
 	for j, o := range steps {
-		if j != i && (j < i || beside) && mayChangeTree(o) {
+		if j != i && (j < i || beside) && mayChangeTree(o) && !leavesShell(o, s) {
 			return sameCommandStep(o)
 		}
 	}
@@ -754,6 +774,27 @@ func mayChangeTree(s walkStep) bool {
 	}
 	words := stripWrappers(s.tokens)
 	return len(words) == 0 || !readOnlyCommand(words)
+}
+
+// leavesShell reports whether step o, in the command of the discard s, is
+// part of an arm that prints and leaves the shell, and changes no file: an
+// exit or a return, and the braces of `|| { echo no; exit 1; }`. It counts
+// only when the folder of s is sure. After `cd x || return` in bash, or
+// with an exit in a pipe, s may run in the folder the shell was in before
+// the cd, so there it takes both readings of the cd (passesBothWays) to let
+// it by.
+func leavesShell(o, s walkStep) bool {
+	if !s.cwdSure || o.unread || o.defines || o.configEnv || writesThrough(o) {
+		return false
+	}
+	words := o.tokens
+	if len(words) == 1 && (words[0] == "{" || words[0] == "}") {
+		return true
+	}
+	if len(words) > 1 && words[0] == "{" {
+		words = words[1:]
+	}
+	return leavesWith("exit", words) || leavesWith("return", words) || readOnlyCommand(words)
 }
 
 // writesThrough reports whether a step has a redirection that may write a
