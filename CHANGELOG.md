@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.2](https://github.com/mad01/belt/compare/v3.2.1...v3.2.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **guard:** judge one unsettled cd in both folders and skip inline heredoc text ([#7](https://github.com/mad01/belt/issues/7)) ([7a2cef9](https://github.com/mad01/belt/commit/7a2cef930355b6f2fa6576d6ef28c7eba7c91b17))
+
 ## [3.2.1](https://github.com/mad01/belt/compare/v3.2.0...v3.2.1) (2026-12-28)
 
 
