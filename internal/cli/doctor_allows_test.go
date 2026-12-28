@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // TestDoctorListsAllows pins the allows section: an allow is listed as

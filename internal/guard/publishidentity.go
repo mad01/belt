@@ -10,7 +10,7 @@ import (
 
 // The author and committer of a commit and the tagger of an annotated tag
 // reach the remote with them and are read there like a message, so the
-// publish guard scans them as published text (docs/adr/0015): where a
+// publish guard scans them as published text (docs/adr/0004): where a
 // commit is made, and where a push sends it.
 
 // Each fix is the way out a deny reason gives when a blocked name sits in an

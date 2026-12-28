@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // customTimeout bounds one external guard run. A slow external allows with a
@@ -23,7 +23,7 @@ const customTimeout = 5 * time.Second
 // as JSON on stdin and answers with its exit code: 0 allows, 1 denies with
 // stdout as the reason, anything else (or a timeout, or a start failure)
 // allows with a warn event. The commands run with the user's full
-// environment (docs/adr/0010).
+// environment (thismoon ADR-0010).
 type Custom struct {
 	id  string
 	cfg config.CustomGuard

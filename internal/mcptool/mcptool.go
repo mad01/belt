@@ -12,7 +12,7 @@ const prefix = "mcp__"
 
 // readOnlyVerbs name operations that fetch rather than publish. The consuming
 // repo's hook matcher decides which MCP tools reach belt at all
-// (docs/adr/0006); this list is what keeps a deliberately broad matcher, a
+// (thismoon ADR-0006); this list is what keeps a deliberately broad matcher, a
 // whole server rather than named tools, from acting on plain reads.
 var readOnlyVerbs = []string{"get", "list", "search", "read", "fetch"}
 

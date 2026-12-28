@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 // subagentCall is a PreToolUse payload a subagent's tool call carries:

@@ -21,7 +21,7 @@ import (
 // takes, from the shell's directory. A path belt cannot read from the
 // script, such as a variable or a computed string, is unknown and denies,
 // unless the script is committed code (discardJudge.unknown,
-// docs/adr/0034).
+// docs/adr/0008).
 
 // langScript is one script an interpreter runs: its language
 // (interpreterLang), what runs it, for a denial, and its text. ok is false

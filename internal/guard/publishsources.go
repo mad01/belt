@@ -13,7 +13,7 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // The files a publishing call reads are read after the walk of its whole

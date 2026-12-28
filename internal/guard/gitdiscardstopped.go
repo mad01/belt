@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // stopState is what git reads to tell that an operation is stopped: refs,

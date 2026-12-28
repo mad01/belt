@@ -9,8 +9,8 @@ import (
 
 	"github.com/sourcegraph/zoekt/query"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 func TestSegments(t *testing.T) {

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/ledger"
 	"github.com/mad01/thismoon/kit/confdir/confdirtest"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/ledger"
 )
 
 func TestRecordCmdEventValidation(t *testing.T) {

@@ -260,7 +260,7 @@ timeline). An approval posts no event; the hook output in the transcript
 is its only record. Per the Claude Code hooks
 documentation, a hook allow does not override a settings deny or ask rule,
 and whether it skips the auto-mode classifier is not verified
-(docs/adr/0032).
+(docs/adr/0006).
 
 The large-read guard fails open on everything it cannot judge: a file it
 cannot read or that holds a NUL byte, a file outside the csl index, a file

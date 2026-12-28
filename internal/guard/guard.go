@@ -9,7 +9,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // Event names match `belt hook <event>` and the settings.json matcher they
@@ -20,7 +20,7 @@ const (
 	EventBash  = config.EventBash  // matcher: Bash
 	EventWrite = config.EventWrite // matcher: Write|Edit
 	// matcher: the MCP tools that publish to a public code host (the
-	// consuming repo picks them, docs/adr/0006).
+	// consuming repo picks them, thismoon ADR-0006).
 	EventExternalText = config.EventExternalText
 	// matcher: Read. Not a config constant: no custom guard registers on
 	// it, so the config file never names it.
@@ -127,7 +127,7 @@ func All(cfg config.Config) []Guard {
 		NewWriteInternalNames(cfg),
 		// One id on two events: the bash half watches git push, git commit,
 		// branch and tag creation, and gh; the external-text half watches
-		// the gh MCP tools (docs/adr/0008).
+		// the gh MCP tools (docs/adr/0001).
 		NewPublishInternalNames(cfg, EventBash),
 		NewPublishInternalNames(cfg, EventExternalText),
 		NewRmTemp(),

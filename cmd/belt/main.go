@@ -1,6 +1,6 @@
 package main
 
-import "github.com/mad01/thismoon/tools/belt/internal/cli"
+import "github.com/mad01/belt/v3/internal/cli"
 
 func main() {
 	cli.Execute()

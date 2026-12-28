@@ -8,12 +8,12 @@ Four terms recur in this file and in the `belt doctor` output:
   Nothing in it is conditional. A rule that should hold on only some
   machines is present in their rendering and absent from the others.
 - machine class: personal or work. Decided at provisioning time, never
-  at hook time; belt has no runtime switch for it (docs/adr/0010).
+  at hook time; belt has no runtime switch for it ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md)).
 - provisioning layer: whatever installs the rendering and the hook
   entries on a machine. In the maintainer's fleet that is ralph reading
   recipes from a private config repo. Any tool that writes two files will do.
 - consuming repo: the private repo that carries the renderings and the
-  hook registration. belt ships none of it (docs/adr/0006).
+  hook registration. belt ships none of it ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
 ## Where config lives
 
@@ -87,7 +87,7 @@ from the CLI, not part of a rendered config. Files beginning with a dot in
 that directory are ignored rather than read as malformed overrides.
 
 The belt config is standalone: belt never reads another tool's config file,
-and there is no machine-profile concept in it (docs/adr/0010 records the
+and there is no machine-profile concept in it ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md) records the
 decision). The provisioning layer renders one config per machine class. So
 a guard or rule that should exist only on some machines is simply absent
 (or disabled) in the other classes' files. `git-push-main`, for example,
@@ -109,7 +109,7 @@ annotated key reference reproduced in the Example section below.
 `internal_names` has no fallback: an absent or empty section means an empty
 name set, and `write-internal-names` then has nothing to match (`belt
 doctor` calls this out). The section is deliberately shape-compatible with
-the `guard:` section of the suspenders config. Since docs/adr/0016 the
+the `guard:` section of the suspenders config. Since [thismoon ADR-0016](https://github.com/mad01/thismoon/blob/main/docs/adr/0016-internal-names-one-source.md) the
 three name lists can also live in one shared names file that both tools
 list under their own `include` key. That file is where the two tools' name
 configs stay in step; neither reads the other's config.
@@ -141,7 +141,7 @@ subject is that workflow: `git-push-main` (the push is allowed there) and
 the `commit-policy` hint (the branch + PR advice is silenced there). No
 other check consults it, so editing this list can never disarm an
 unrelated guard. A repo that needs an exemption from anything else uses
-that check's own `allow_repos`/`exclude_repos` (docs/adr/0013 records the
+that check's own `allow_repos`/`exclude_repos` (docs/adr/0003 records the
 reversibility criterion behind this).
 
 ### public_repos (top-level)
@@ -163,7 +163,7 @@ Leaving the key out entirely keeps the rule the guards started with:
 every github.com repo is public-bound. So a rendering that predates the key
 stays strict rather than silently unguarded; `belt
 doctor` prints which of the two modes is in effect. An empty present list
-(`public_repos: []`) guards nothing. docs/adr/0015 records the decision.
+(`public_repos: []`) guards nothing. docs/adr/0004 records the decision.
 
 ### large_file_lines (top-level)
 
@@ -192,7 +192,7 @@ means an empty name set (see Where config lives).
   entry is removed. `belt doctor` prints one line per include with its state
   (loaded with counts, MISSING, or BROKEN) and `belt config` lists each in
   its header. suspenders names the same file from its own config; neither
-  tool reads the other's config (docs/adr/0016).
+  tool reads the other's config ([thismoon ADR-0016](https://github.com/mad01/thismoon/blob/main/docs/adr/0016-internal-names-one-source.md)).
 - `internal_names.workspace_dirs` (list of string, default: empty): directories
   to search for git repos. Every repo found contributes its origin remote's
   org segment, repo segment, and checkout directory basename as three
@@ -213,7 +213,7 @@ means an empty name set (see Where config lives).
 ### claude_settings
 
 The switch on belt's read of the Claude Code settings files, the only
-non-belt config surface belt reads (docs/adr/0010). belt's hooks take only the
+non-belt config surface belt reads ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md)). belt's hooks take only the
 `permissions.deny` Bash entries feeding `direct-deny-list` and
 `script-deny-list`, and `belt
 doctor` reads the `hooks.PostToolUse` entries to check the `belt hint read`
@@ -442,7 +442,7 @@ rather than inherit it from a hook entry.
 A map keyed by allow id. An allow runs in `belt hook` only after every
 guard passed cleanly (no denial, no failed-open custom guard, no soft-mode
 warning), and may answer allow so the call runs without a
-permission prompt (docs/adr/0032). It cannot deny, and a deny always wins.
+permission prompt (docs/adr/0006). It cannot deny, and a deny always wins.
 Every allow is off until its entry sets `enabled`, the opposite of guards
 and hints: a missing config must never approve a call. The one allow is
 `git-c-read`; docs/hooks.md has its full rule.
@@ -465,7 +465,7 @@ and hints: a missing config must never approve a call. The one allow is
   `diff.external`, textconv drivers), so list only trees of clones and
   repos you made, never one holding an unpacked archive with its own
   `.git`. It is purpose-named and read by this allow alone
-  (docs/adr/0013).
+  (docs/adr/0003).
 
 A belt older than this key ignores it and never answers allow, so the
 rollout order does not matter here. `belt doctor` lists each allow with its
@@ -584,7 +584,7 @@ entries match the same way as `git_identity[].repos` and
     create` argument names, the cwd origin, and the MCP call's owner/repo.
     Needed only for a private repo inside a listed org, or under the legacy
     rule; a repo that is simply not on `public_repos` needs nothing. Per
-    check on purpose (docs/adr/0013 enumerates exemptions per check), so a
+    check on purpose (docs/adr/0003 enumerates exemptions per check), so a
     carve-out that should hold for both guards is listed under both. The
     name set itself comes from `internal_names`, shared with the write
     guard.
@@ -716,7 +716,7 @@ the repo's origin remote.
     line breaks and control characters into spaces, drops format
     characters and cuts it at 500 bytes. The overlay is hints-only and
     can never deny — a broken file degrades to one line of advisory text,
-    unknown ids and keys are ignored (docs/adr/0012). It is not part of
+    unknown ids and keys are ignored (docs/adr/0002). It is not part of
     this machine config file.
 - **lint-policy**
   - `hints.lint-policy.enabled` (bool, default `true`): PostToolUse (bash),
@@ -730,7 +730,7 @@ the repo's origin remote.
     `.belt.yaml` carries `hints.lint-policy.message`. That message is the
     whole advice (the repo names its own fmt/lint commands; belt ships no
     language table and executes nothing). `exclude` opts the repo out or
-    back in over the machine list (docs/adr/0012).
+    back in over the machine list (docs/adr/0002).
 - `hints.moondb-inflight.enabled` (bool, default `true`): SessionStart,
   lists the files of the checkout that other sessions edited and no commit
   has taken yet, when git status shows them dirty. `exclude_repos` silences

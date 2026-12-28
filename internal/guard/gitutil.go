@@ -664,7 +664,7 @@ const unresolvableChars = "$*?~`\"'[]{}()<>&|;"
 // by default: `cd link/..` lands in the link's own parent, not in the link
 // target's. An unknown directory is what makes a later push fail closed (see
 // GitPushMain.checkPush) and a commit guard or hint stay quiet
-// (docs/adr/0058).
+// (docs/adr/0010).
 func resolveDir(cwd, target string) string {
 	dir := placeDir(cwd, target)
 	if dir == "" {

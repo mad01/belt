@@ -23,8 +23,8 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 const (
@@ -1629,7 +1629,7 @@ func TestGhPublicByNature(t *testing.T) {
 
 // TestPublishInternalNamesExpandsDashC pins that a `git -C` target written
 // with ~ or $HOME resolves to the same repo as the absolute path: the repo
-// the commit lands in decides, not a path git would never see (docs/adr/0058).
+// the commit lands in decides, not a path git would never see (docs/adr/0010).
 func TestPublishInternalNamesExpandsDashC(t *testing.T) {
 	t.Setenv("HOME", "/home/me")
 	git := map[string]string{

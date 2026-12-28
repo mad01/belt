@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // commitGuardFixture pins every external input the guard reads: the clock,
@@ -192,7 +192,7 @@ func TestCommitGuard(t *testing.T) {
 }
 
 // TestCommitGuardIgnoresDirectMainRepos pins the narrow reach of the shared
-// list (docs/adr/0013): direct_main_repos is about push/commit-policy
+// list (docs/adr/0003): direct_main_repos is about push/commit-policy
 // workflow, not work-hours discipline, so a listed repo still hits the
 // hours rule. Its own carve-out stays commit_guards[].always_allow.
 func TestCommitGuardIgnoresDirectMainRepos(t *testing.T) {
@@ -286,7 +286,7 @@ func TestInBlockedWindowAcrossMidnight(t *testing.T) {
 
 // TestCommitGuardDirResolution pins which directory the repo resolver sees
 // for each commit, and that a directory only a shell can resolve makes the
-// guard fail open without asking the resolver (docs/adr/0058).
+// guard fail open without asking the resolver (docs/adr/0010).
 func TestCommitGuardDirResolution(t *testing.T) {
 	t.Setenv("HOME", "/Users/tester")
 	rule := config.CommitGuard{

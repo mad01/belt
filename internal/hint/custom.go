@@ -14,9 +14,9 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
 )
 
 // pipeGrace bounds how long a run waits for the external's stdout pipe to
@@ -39,7 +39,7 @@ const warnGrace = 50 * time.Millisecond
 // declining there is the configured outcome, not a failure. A non-zero
 // exit, a run past the budget, a start failure, or empty stdout all end in
 // silence plus a warn event, and the commands run with the user's full
-// environment (docs/adr/0010).
+// environment (thismoon ADR-0010).
 //
 // It exists so machine-private context (a daily journal, say) can ride the
 // session-start hook under belt's toggles, budget, and doctor report rather
@@ -186,7 +186,7 @@ func (c *Custom) payload(in Input) map[string]string {
 	return p
 }
 
-// warn records a silent outcome in the events log (docs/adr/0010).
+// warn records a silent outcome in the events log (thismoon ADR-0010).
 // The emit runs on its own goroutine and the hint waits for it only up to
 // warnGrace: long enough for a local events service that answers, never
 // long enough for one that hangs to eat the session-start budget. A POST

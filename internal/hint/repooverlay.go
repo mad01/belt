@@ -13,7 +13,7 @@ import (
 // OverlayFileName is the repo-root file hints read for per-repo overrides.
 // It lives in this package on purpose: internal/guard cannot import
 // internal/hint without a cycle, so guards structurally cannot read
-// repo-controlled config (docs/adr/0012).
+// repo-controlled config (docs/adr/0002).
 const OverlayFileName = ".belt.yaml"
 
 // maxOverlayMessageBytes caps a repo's message: one policy line, well above
@@ -23,7 +23,7 @@ const maxOverlayMessageBytes = 500
 // repoOverlay is the parsed repo-local overlay. Unknown hint ids and unknown
 // keys are ignored rather than rejected — a repo may target a newer belt
 // than this machine runs, and a repo file carries no enforcement to protect
-// with loud validation (docs/adr/0012).
+// with loud validation (docs/adr/0002).
 type repoOverlay struct {
 	Hints map[string]repoHintOverlay `yaml:"hints"`
 }
@@ -75,7 +75,7 @@ func loadRepoOverlay(root string) (repoOverlay, error) {
 // text around them. Hint text a repo or checkout controls goes through it, so
 // it cannot start a line of its own in the rendered block and pass for
 // another hint's belt[<id>]: line, nor hide text inside its own
-// (docs/adr/0012).
+// (docs/adr/0002).
 func oneLine(s string) string {
 	s = strings.Map(func(r rune) rune {
 		switch {

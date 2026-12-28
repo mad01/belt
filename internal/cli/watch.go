@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/hook"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/hook"
 )
 
 // errWake is what `belt watch` returns after printing the items it found.
@@ -17,7 +17,7 @@ var errWake = errors.New("belt watch: items delivered")
 // wakeExitCode is the exit code an asyncRewake hook uses to wake the
 // session; Claude Code shows the hook's stderr to it as a system reminder.
 // watch is the one belt command that exits with it on purpose
-// (docs/adr/0024).
+// (docs/adr/0005).
 const wakeExitCode = 2
 
 func watchCmd(paths pathsFunc) *cobra.Command {

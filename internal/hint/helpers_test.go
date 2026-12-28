@@ -3,7 +3,7 @@ package hint
 import (
 	"os/exec"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 func testConfig() config.Config { return config.Config{} }

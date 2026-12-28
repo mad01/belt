@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // discardRepos is a clone with an upstream: a bare origin seeded from a

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // This file holds the file-discard ladder for one path: an operand resolved

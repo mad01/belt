@@ -49,7 +49,7 @@ const (
 const maxSourceLen = 64
 
 // The ledger and watch values are resolved, never rejected
-// (docs/adr/0024). Each accessor below returns the value in effect, and
+// (docs/adr/0005). Each accessor below returns the value in effect, and
 // Adjustments names every value that differs from what the file says, for
 // `belt doctor` to warn about.
 

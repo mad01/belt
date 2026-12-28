@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/repofind"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // nameMatcher is the resolved blocked-name set plus the sanctioned phrases
@@ -101,7 +101,7 @@ func BlockedNames(s config.InternalNames) []string {
 
 // Which repos are public-bound is config.PublicBound's call: the
 // public_repos list when the rendering carries one, else every github.com
-// repo (docs/adr/0015). Both guards ask it with a canonical host/owner/repo
+// repo (docs/adr/0004). Both guards ask it with a canonical host/owner/repo
 // identity, so an org that is internal yet hosted on github.com is handled
 // in one place.
 

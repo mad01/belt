@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // readSizeMarkerPrefix starts the seen-file id that keeps the hint to one
@@ -34,7 +34,7 @@ var headingExts = map[string]bool{".md": true, ".markdown": true}
 // csl_read pulled a large file in without a range. Like prefer-csl it speaks
 // after the fact: this file's content is already in context, so the advice
 // is for the next read, and a false positive costs one ignored line
-// (docs/adr/0008).
+// (docs/adr/0001).
 type ReadSize struct {
 	// minLines is the file length at which a read without a range, a Read
 	// or a csl_read, earns the hint: large_file_lines, shared with the

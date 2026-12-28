@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 // CommitPolicyID identifies the commit-policy hint.
@@ -60,7 +60,7 @@ func (h *CommitPolicy) Event() string { return EventBash }
 // repo that is not opted out. The default protected set is main/master; a
 // repo-local .belt.yaml overlay can replace the set, opt the repo out (or
 // back in over the machine's exclude_repos), and append its own message
-// (docs/adr/0012). A repo with no resolvable origin stays silent — unlike
+// (docs/adr/0002). A repo with no resolvable origin stays silent — unlike
 // the push guard there is nothing upstream to protect, and a scratch
 // `git init` repo lives its whole life on its default branch.
 //
@@ -86,13 +86,13 @@ func (h *CommitPolicy) Check(in Input) *Advice {
 			// git -C with a variable, `cd -`, or a substitution. A hint
 			// that cannot tell stays quiet, where the push guard fails
 			// closed, and never falls back to the session cwd
-			// (docs/adr/0058).
+			// (docs/adr/0010).
 			continue
 		}
 		overlay, err := loadRepoOverlay(h.resolveRoot(dir))
 		if err != nil {
 			// A broken repo file draws one line on every commit there
-			// until it is fixed (docs/adr/0012).
+			// until it is fixed (docs/adr/0002).
 			return &Advice{Hint: CommitPolicyID, Text: fmt.Sprintf(
 				"could not evaluate this repo's commit policy: %s — fix or remove the file.",
 				oneLine(err.Error()))}
@@ -117,7 +117,7 @@ func (h *CommitPolicy) Check(in Input) *Advice {
 		} else if h.cfg.DirectMain(repo) || h.cfg.HintRepoExcluded(CommitPolicyID, repo) {
 			// direct_main_repos states the workflow this hint advises
 			// about, so it silences the advice; commit-policy is the
-			// list's only hint-side reader (docs/adr/0013).
+			// list's only hint-side reader (docs/adr/0003).
 			continue
 		}
 		if !h.landed(dir) {

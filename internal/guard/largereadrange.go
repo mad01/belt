@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // readDefaultLines is how many lines Claude Code's Read returns for a call
@@ -34,7 +34,7 @@ type readRange struct {
 // from 1, and an offset of 0 or none starts at the first line. ok is false
 // when either value is not a whole number of zero or more: the guard
 // cannot tell which lines the call reads, and passes it. The hook leaves
-// both out of the strict payload fields for that reason (docs/adr/0042).
+// both out of the strict payload fields for that reason (docs/adr/0009).
 func askedRange(input map[string]any) (r readRange, ok bool) {
 	offset, ok := wholeNumber(input["offset"])
 	if !ok {

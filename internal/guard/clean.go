@@ -3,8 +3,8 @@ package guard
 import (
 	"fmt"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // A guard can let a call through in two ways. It can find nothing to deny,
@@ -13,7 +13,7 @@ import (
 // neither 0 nor 1 (it fails open), and any guard in soft mode that would
 // have denied. Both return nil from Check. The second kind is a pass only
 // for the permission prompt that follows, never for an allow, so the hook
-// asks RunClean which kind it got (docs/adr/0032).
+// asks RunClean which kind it got (docs/adr/0006).
 
 // A guard in hint mode (config.HintModeGuards) has a third way: it lets
 // the call through and gives advice the model reads beside it. Advice is

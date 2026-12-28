@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // CommitGuardID identifies the work-hours commit guard.
@@ -25,7 +25,7 @@ var dayNames = map[time.Weekday]string{
 // CommitGuard blocks (or warns about, in the default soft mode) `git commit`
 // to configured repos inside a local-time window — the "no personal-repo work
 // during work hours" nudge. A rule meant for one machine class lives in that
-// class's rendered config (docs/adr/0010);
+// class's rendered config (thismoon ADR-0010);
 // always_allow carves out repos needed at any hour, and an active
 // override (belt override set <name> --reason "...", timed, 10m default) suppresses the rule
 // with a warn event so the exception stays auditable. Unresolved repos,
@@ -72,7 +72,7 @@ func (g *CommitGuard) Check(in Input) *Denial {
 			// A commit whose directory only a shell can name has no repo
 			// to match a rule against. It fails open like every other
 			// unresolved repo, rather than being judged in a guessed
-			// directory (docs/adr/0058).
+			// directory (docs/adr/0010).
 			continue
 		}
 		repo := g.resolveRepo(c.dir)

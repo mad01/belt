@@ -5,7 +5,7 @@
 // attention, compacted or ended, and which turn died on an API error after
 // its retries ran out. It is belt's third concept beside guards
 // (deny) and hints (advise): a ledger entry never reaches the model and
-// never steers the session (docs/adr/0024). Build is pure; the hook
+// never steers the session (docs/adr/0005). Build is pure; the hook
 // entrypoint resolves the git location and posts the entry.
 package ledger
 
@@ -13,9 +13,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/gitloc"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // Event names match `belt record <event>`; each comment names the Claude
@@ -35,7 +35,7 @@ const (
 
 // Source is the events-service source entries post under unless
 // ledger.source names another. It stays apart from the source belt's
-// denies and hints use (docs/adr/0024).
+// denies and hints use (docs/adr/0005).
 const Source = config.DefaultLedgerSource
 
 // maxMessageBytes caps an entry's message. A subagent's final message can

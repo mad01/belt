@@ -7,7 +7,7 @@ the permission system judges the literal command, not its effect. `bash
 cleanup.sh` looks harmless even when the script runs a deny-listed command; a
 `git push origin main` on a guarded machine goes straight through. A
 Write can drop an internal org name into a public repo long before git sees
-it. The concrete trigger is recorded in this component's CLAUDE.md: a July
+it. The concrete trigger is recorded in this repo's CLAUDE.md: a July
 2026 session retrospective in which a session pushed straight to master and
 tried to self-merge. In the same retrospective, internal names reached
 `git commit` twice before the pre-commit hook caught them. A git hook fires
@@ -28,8 +28,8 @@ lifecycles, and each owns its own config. The write-internal-names guard
 reads the `internal_names` section of belt's own file, plus the shared names
 files that section lists under `include`, and never the suspenders config.
 What the two share is the derivation: both build their name list through the
-same `kit/repofind` discovery. They also share one names file when both list
-it, and each points at that file from its own config (docs/adr/0016).
+same discovery, thismoon's `kit/repofind`. They also share one names file when both list
+it, and each points at that file from its own config ([thismoon ADR-0016](https://github.com/mad01/thismoon/blob/main/docs/adr/0016-internal-names-one-source.md)).
 So identical inputs produce identical lists.
 
 ## Why this shape
@@ -38,7 +38,7 @@ A deny travels as data, never as a failing process. belt exits 0 and puts
 the decision in `hookSpecificOutput.permissionDecision`, because a guard hook
 must not break tool calls on its own bugs. The one exception is `belt watch`,
 which exits 2 on purpose: that is how an asyncRewake hook wakes an idle
-session, and on that hook it blocks nothing (docs/adr/0024). Every deny
+session, and on that hook it blocks nothing (docs/adr/0005). Every deny
 reason carries a `belt[<guard-id>]:` prefix, so a block is always
 attributable to the guard that fired.
 
@@ -51,7 +51,7 @@ simply absent (or disabled) in that class's rendered config.
 
 Machine-private wiring stays out of this repo. The recipe here builds and
 installs only, while hook registration and the config overlay with its
-exclude paths live in the consuming repo's companion recipe (docs/adr/0006).
+exclude paths live in the consuming repo's companion recipe ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
 ## Non-goals
 

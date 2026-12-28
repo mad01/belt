@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // GitCReadID is the allow that answers a Bash call made only of read-only
@@ -17,7 +17,7 @@ const GitCReadID = "git-c-read"
 // `git -C <dir> <subcommand> [args]` with a read-only subcommand in a
 // read-only form, run in a repo inside an allowed root. It reads the whole
 // call and gives no answer for anything it cannot read with certainty
-// (docs/adr/0032).
+// (docs/adr/0006).
 type GitCRead struct {
 	cfg config.Allow // allows.git-c-read, its roots resolved only when it runs
 }

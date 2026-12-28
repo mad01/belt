@@ -423,7 +423,7 @@ func TestValidateRejectsUnusableValues(t *testing.T) {
 
 // TestRepoScopingHelpers pins the reach of each repo-scoping surface:
 // per-hint exclude_repos stands alone, and direct_main_repos is a separate
-// list its two readers consult explicitly (docs/adr/0013).
+// list its two readers consult explicitly (docs/adr/0003).
 func TestRepoScopingHelpers(t *testing.T) {
 	cfg := Config{
 		DirectMainRepos: []string{"github.com/mad01/dotfiles"},
@@ -580,7 +580,7 @@ func TestUnknownMainCheckoutKeysStayLax(t *testing.T) {
 }
 
 // TestValidateAcceptsPublishGuardKeys pins the keys publish-internal-names
-// reads: allow_repos (per-check exemption, docs/adr/0013) and mode (soft
+// reads: allow_repos (per-check exemption, docs/adr/0003) and mode (soft
 // rollout). Either one rejected here would deny every tool call on a
 // machine whose rendering sets it.
 func TestValidateAcceptsPublishGuardKeys(t *testing.T) {
@@ -647,7 +647,7 @@ internal_names:
 }
 
 // TestLoadFromInternalNamesAbsentMeansEmpty pins the standalone rule
-// (docs/adr/0010): with no internal_names section, the name set is empty —
+// (thismoon ADR-0010): with no internal_names section, the name set is empty —
 // belt reads no other tool's config to fill it.
 func TestLoadFromInternalNamesAbsentMeansEmpty(t *testing.T) {
 	dir := t.TempDir()
@@ -661,7 +661,7 @@ func TestLoadFromInternalNamesAbsentMeansEmpty(t *testing.T) {
 }
 
 // TestLoadFromClaudeSettingsGate pins the claude_settings gate
-// (docs/adr/0010): the deny lists are read by default and skipped entirely
+// (thismoon ADR-0010): the deny lists are read by default and skipped entirely
 // when enabled is false.
 func TestLoadFromClaudeSettingsGate(t *testing.T) {
 	settings := `{"permissions": {"deny": ["Bash(kubectl delete:*)"]}}`
@@ -899,7 +899,7 @@ func TestLoadPublicRepos(t *testing.T) {
 	}
 }
 
-// TestLoadFromIncludesAppendNames pins the include contract (docs/adr/0016):
+// TestLoadFromIncludesAppendNames pins the include contract (thismoon ADR-0016):
 // each listed names file's three lists land after the section's own, in
 // listing order, and nothing else about the section changes.
 func TestLoadFromIncludesAppendNames(t *testing.T) {

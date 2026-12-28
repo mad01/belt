@@ -2,16 +2,16 @@
 // live in ~/.config/belt/config.yaml (guard and hint toggles, the
 // internal-name list, guard rules), with a legacy config.toml fallback.
 // The config is standalone: belt reads no other tool's config file and has
-// no machine-profile concept (docs/adr/0010). The one exception is the Bash
+// no machine-profile concept (thismoon ADR-0010). The one exception is the Bash
 // deny patterns from the Claude settings (~/.claude/settings.json +
 // settings.local.json), behind the claude_settings gate. The shared names
 // files listed under internal_names.include are belt-named surfaces, not
-// another tool's file (docs/adr/0016).
+// another tool's file (thismoon ADR-0016).
 //
 // Absent and invalid are different answers here. A missing config file
 // means the built-in defaults (every guard armed, no rules). A config file
 // that is present but unparseable or invalid, or a listed include that is
-// missing or broken, is an error every caller must surface (docs/adr/0010).
+// missing or broken, is an error every caller must surface (thismoon ADR-0010).
 package config
 
 import (
@@ -49,7 +49,7 @@ const (
 	EventWrite = "write" // matcher: Write|Edit
 	// EventExternalText is the guard-side twin of the hint event of the same
 	// name: PreToolUse on the MCP tools that publish text to a public code
-	// host. Which tools those are is consuming-repo wiring (docs/adr/0006);
+	// host. Which tools those are is consuming-repo wiring (thismoon ADR-0006);
 	// a guard on this event treats every call that reaches it as public.
 	EventExternalText = "external-text"
 )
@@ -140,13 +140,13 @@ type Config struct {
 	// DirectMainRepos names the repos whose workflow is direct-to-main:
 	// single-writer store clones and config repos that never take PRs.
 	// Read by git-push-main (the push is allowed) and the commit-policy
-	// hint (the branch + PR advice is silenced) only (docs/adr/0013).
+	// hint (the branch + PR advice is silenced) only (docs/adr/0003).
 	DirectMainRepos []string
 	// PublicRepos names the repos whose content is public or headed
 	// there. Read by the two internal-name guards (write-internal-names,
 	// publish-internal-names) only. Patterns are canonical host/owner/repo
 	// or a trailing /* org wildcard. nil means the key is absent, and every
-	// github.com repo is public-bound (docs/adr/0015).
+	// github.com repo is public-bound (docs/adr/0004).
 	PublicRepos    []string
 	Names          InternalNames
 	ClaudeSettings ClaudeSettings         // gate on reading the Claude settings files
@@ -192,7 +192,7 @@ func (c Config) LargeFileThreshold() int {
 // repo decides the identity — a work machine committing to a personal repo
 // in the evening must still use the personal email. A rule that should
 // exist only on some machines belongs in that machine class's rendered
-// config, not behind a runtime gate (docs/adr/0010).
+// config, not behind a runtime gate (thismoon ADR-0010).
 type GitIdentity struct {
 	Repos []string `toml:"repos" yaml:"repos,omitempty"` // repo patterns (exact or trailing /*); empty = every repo
 	Email string   `toml:"email" yaml:"email"`
@@ -206,7 +206,7 @@ func (g GitIdentity) Soft() bool { return g.Mode == "soft" }
 // CommitGuard is one work-hours commit rule: commits to matching repos are
 // blocked (or warned about) inside the configured local-time window. A rule
 // meant for one machine class lives in that class's rendered config
-// (docs/adr/0010).
+// (thismoon ADR-0010).
 type CommitGuard struct {
 	Repos       []string `toml:"repos"        yaml:"repos"`                  // repo patterns (exact or trailing /*)
 	AlwaysAllow []string `toml:"always_allow" yaml:"always_allow,omitempty"` // repos exempt from the hours check
@@ -332,7 +332,7 @@ type Toggle struct {
 	// ExcludeRepos opts repos out of a hint (same canonical host/owner/repo
 	// patterns as AllowRepos). The two fields are kind-scoped: guards exempt
 	// repos with allow_repos, hints opt them out with exclude_repos, and
-	// validate() rejects each on the wrong kind (docs/adr/0013).
+	// validate() rejects each on the wrong kind (docs/adr/0003).
 	ExcludeRepos []string `toml:"exclude_repos"  yaml:"exclude_repos,omitempty"`
 	// ExcludeTools names tool calls a hint ignores, by exact tool name. Only
 	// humanizer-check reads it: a consuming repo lists the publishing tools
@@ -466,8 +466,8 @@ func (t Toggle) ExcludesPath(path string) bool {
 // references to drop, and sanctioned compound phrases that may carry a
 // blocked name. It stays shape-compatible with the guard: section of the
 // suspenders config, and neither tool reads the other's file
-// (docs/adr/0010). What they can share is a names file each lists under its
-// own include key (docs/adr/0016).
+// (thismoon ADR-0010). What they can share is a names file each lists under its
+// own include key (thismoon ADR-0016).
 type InternalNames struct {
 	// Include lists shared names files (kit/internalnames) whose
 	// blocked_words, allowlist, and allow_phrases are appended to the lists
@@ -540,7 +540,7 @@ func ReadIncludes(paths []string) ([]Include, error) {
 }
 
 // ClaudeSettings gates belt's read of the Claude Code settings files, the
-// only non-belt config surface belt reads (docs/adr/0010). belt's hooks
+// only non-belt config surface belt reads (thismoon ADR-0010). belt's hooks
 // read the permissions.deny Bash entries, which the script-deny-list guard
 // enforces inside scripts so the guard and the permission system share one
 // deny list. belt doctor also reads the PostToolUse hook entries, to check
@@ -601,7 +601,7 @@ func (c Config) RepoAllowed(guardID, repo string) bool {
 // HintRepoExcluded reports whether the canonical repo is opted out of a
 // hint by that hint's own exclude_repos list. Same patterns as RepoAllowed;
 // an empty repo is never excluded. direct_main_repos is not consulted here:
-// only commit-policy reads it, via DirectMain (docs/adr/0013). A custom
+// only commit-policy reads it, via DirectMain (docs/adr/0003). A custom
 // hint reads the list on its own entry as well as the hints: toggle of the
 // same name; both opt out, so their union is the opted-out set.
 func (c Config) HintRepoExcluded(hintID, repo string) bool {
@@ -611,7 +611,7 @@ func (c Config) HintRepoExcluded(hintID, repo string) bool {
 
 // DirectMain reports whether the canonical repo is on the top-level
 // direct_main_repos list. Read by git-push-main and the commit-policy hint
-// only (see the Config field comment and docs/adr/0013).
+// only (see the Config field comment and docs/adr/0003).
 func (c Config) DirectMain(repo string) bool {
 	return RepoMatches(c.DirectMainRepos, repo)
 }
@@ -843,7 +843,7 @@ func Load() (Config, error) {
 // under internal_names.include that is missing or broken is the same kind
 // of error, with whatever did load alongside it. The belt config owns every
 // setting; the only non-belt surface read is the Claude settings deny
-// lists, when the claude_settings gate allows it (docs/adr/0010).
+// lists, when the claude_settings gate allows it (thismoon ADR-0010).
 func LoadFrom(p Paths) (Config, error) {
 	f, src := ReadFile(p)
 	cfg := Config{
@@ -968,7 +968,7 @@ func LoadClaudeHooks(event string, paths ...string) []ClaudeHook {
 
 // File is the parsed shape of the belt config file in either format. An
 // absent internal_names section means an empty name set — belt reads no
-// other tool's config to fill it (docs/adr/0010).
+// other tool's config to fill it (thismoon ADR-0010).
 type File struct {
 	Guards          map[string]Toggle      `toml:"guards"            yaml:"guards"`
 	Hints           map[string]Toggle      `toml:"hints"             yaml:"hints"`
@@ -999,7 +999,7 @@ type Source struct {
 }
 
 // Broken reports whether the config file exists but cannot be used. It is
-// the state every guard entrypoint has to fail closed on (docs/adr/0010).
+// the state every guard entrypoint has to fail closed on (thismoon ADR-0010).
 func (s Source) Broken() bool { return s.Err != nil && !os.IsNotExist(s.Err) }
 
 // ReadFile reads the belt config file, preferring the YAML config and
@@ -1052,7 +1052,7 @@ func (f File) validate() error {
 	errs = append(errs, customHintErrors(f.CustomHints)...)
 	// The ledger and watch sections are deliberately absent here: their
 	// values are resolved and warned about, never rejected (lifecycle.go,
-	// docs/adr/0024).
+	// docs/adr/0005).
 	errs = append(errs, toggleModeErrors("guards", f.Guards)...)
 	errs = append(errs, toggleModeErrors("hints", f.Hints)...)
 	errs = append(errs, toggleFieldErrors("guards", f.Guards, GuardFields)...)

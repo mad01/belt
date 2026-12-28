@@ -1,9 +1,9 @@
 package guard
 
 import (
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/gitloc"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // GitIdentityID identifies the git-user-email guard.
@@ -54,7 +54,7 @@ func (g *GitIdentity) Check(in Input) *Denial {
 			// A commit whose directory only a shell can name has neither a
 			// repo nor an email to check. It fails open like an unresolved
 			// repo, rather than being judged in a guessed directory
-			// (docs/adr/0058).
+			// (docs/adr/0010).
 			continue
 		}
 		repo := g.resolveRepo(c.dir)

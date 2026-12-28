@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 func newGitPushGuard(currentBranch string) *GitPushMain {
@@ -96,7 +96,7 @@ func TestGitPushUsesCwdForBarePush(t *testing.T) {
 // TestGitPushDashCDir pins that a `git -C` target reaches the resolvers as
 // the same absolute path in every spelling the shell would expand: a push to
 // a direct_main_repos entry must not be denied just because the path was
-// written with ~ or $HOME (docs/adr/0058).
+// written with ~ or $HOME (docs/adr/0010).
 func TestGitPushDashCDir(t *testing.T) {
 	t.Setenv("HOME", "/Users/tester")
 	const worklog = "/Users/tester/code/worklog"
@@ -135,7 +135,7 @@ const unknownDirHint = "cannot tell which repo this push runs in"
 // is judged in the directory the shell has cd'd into, so a `cd <non-exempt>
 // && git push origin main` cannot ride an exempt session cwd, and that a
 // target only a shell can resolve (a variable, `cd -`) fails closed without
-// the resolvers ever being asked about an empty directory (docs/adr/0058).
+// the resolvers ever being asked about an empty directory (docs/adr/0010).
 func TestGitPushMainCdTracking(t *testing.T) {
 	const dotfiles = "github.com/mad01/dotfiles" // exempt
 	const other = "github.com/mad01/other-repo"  // not exempt
@@ -841,7 +841,7 @@ func TestGitPushMainAllowRepos(t *testing.T) {
 }
 
 // TestGitPushMainDirectMainRepos pins that the shared direct_main_repos
-// list exempts this guard (one of its two readers, docs/adr/0013), with the
+// list exempts this guard (one of its two readers, docs/adr/0003), with the
 // same fail-closed rules as allow_repos for unresolved repos.
 func TestGitPushMainDirectMainRepos(t *testing.T) {
 	const dotfiles = "github.com/mad01/dotfiles"

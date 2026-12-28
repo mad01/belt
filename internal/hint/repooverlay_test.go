@@ -10,8 +10,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 // checkWithOverlay runs the commit-policy or lint-policy hint, by id, after a
@@ -37,7 +37,7 @@ var overlayHints = []string{CommitPolicyID, LintPolicyID}
 // TestOverlayMessageStaysOneLine pins that a repo's .belt.yaml message
 // reaches the rendered block as one capped line with no control
 // characters, so a cloned repo cannot start a line that reads as another
-// hint (docs/adr/0012).
+// hint (docs/adr/0002).
 func TestOverlayMessageStaysOneLine(t *testing.T) {
 	messages := []struct {
 		name string

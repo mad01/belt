@@ -12,10 +12,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/hint"
 	"github.com/mad01/thismoon/buildinfo"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
 )
 
 // errDoctorWarnings is what `belt doctor` returns when its warnings section
@@ -340,7 +340,7 @@ func beltConfigLine(src config.Source) string {
 }
 
 // namesNote reports the internal-name inputs. The belt config's own
-// internal_names section is the only source (docs/adr/0010), with the names
+// internal_names section is the only source (thismoon ADR-0010), with the names
 // files it lists under include already merged in, so an empty result is
 // called out for what it means: the guard has nothing to match.
 func namesNote(cfg config.Config, includes int) string {

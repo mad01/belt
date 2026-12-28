@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // bareIn sets up an ignored ign/ folder that holds a bare repository at
