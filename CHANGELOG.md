@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.3](https://github.com/mad01/belt/compare/v3.2.2...v3.2.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/mad01/thismoon ([#10](https://github.com/mad01/belt/issues/10)) ([a1c07ff](https://github.com/mad01/belt/commit/a1c07ffdabe545ca47149b9a9b392699efd6f2fa))
+
 ## [3.2.2](https://github.com/mad01/belt/compare/v3.2.1...v3.2.2) (2026-12-28)
 
 
