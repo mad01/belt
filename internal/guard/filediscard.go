@@ -107,6 +107,7 @@ func (g *FileDiscard) noteWarnings(note func()) { g.emit = noting(g.emit, note) 
 // the git checks run after it, one git status per work tree.
 func (g *FileDiscard) Check(in Input) *Denial {
 	j := newDiscardJudge(g)
+	j.sets = setsIn(in.Command, in.Cwd)
 	var loss *fileLoss
 	walkCommandsBare(in.Command, in.Cwd, func(s walkStep) {
 		if loss == nil {
@@ -293,10 +294,14 @@ type repoDrops struct {
 // spellings remembers the paths spelled (spelled), walked the folders
 // searched (scanHidden), and globDirs and scanned count the folders read
 // so far. covered holds the ids of the steps whose -c script the consumer
-// judge read with the consumer's input (consumedScript).
+// judge read with the consumer's input (consumedScript). sets holds the
+// words that set each variable in the command (setsIn), and plants the names
+// its ln and mv steps made in temp and cache folders so far (notePlants).
 type discardJudge struct {
 	g         *FileDiscard
 	scan      rmScan
+	sets      map[string]map[string]bool
+	plants    []plant
 	home      string
 	realHome  string
 	repos     []*repoDrops
@@ -389,7 +394,7 @@ func (j *discardJudge) judgeStep(s walkStep) *fileLoss {
 	if loss := j.redirects(skipAssignments(words), s); loss != nil {
 		return loss
 	}
-	if j.scan.assign(words) {
+	if j.assign(words, s) {
 		return nil
 	}
 	name, args, ok := lossCommand(skipAssignments(words))

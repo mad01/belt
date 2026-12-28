@@ -64,6 +64,10 @@ type walkStep struct {
 	// from the token walk or a heredoc body has chain 0, in no run.
 	before, after joint
 	chain         int
+	// held is the stretch of the walk that runs only after the command has,
+	// in the shell that ran it or one started inside it. A command from the
+	// token walk has none.
+	held heldSpan
 	// words are the command's words as readShell read them, with their
 	// parts, for a guard that judges what each word names on disk. A command
 	// from the token walk has none.
@@ -110,6 +114,16 @@ type walkStep struct {
 	written func(p string) (script, bool)
 }
 
+// heldSpan is a stretch of the walk of one text: up to the command with the
+// index until (heldUntil). at is the index the walk of that text has reached.
+type heldSpan struct {
+	at    *int
+	until int
+}
+
+// open reports whether the walk is still in the stretch.
+func (h heldSpan) open() bool { return h.at != nil && *h.at < h.until }
+
 // walkCommands is walkSegments with the whole step. It reads the command
 // with readShell, so quotes, comments and heredoc bodies hide nothing and
 // split nothing, and it also walks the code a command runs out of sight: a
@@ -140,12 +154,19 @@ func (w *shellWalk) walk(fn func(walkStep)) {
 	})
 }
 
-// walkCommandsBare is walkCommands that also reaches fn for a command of
+// walkDiscards is walkCommands for the two discard guards. It resolves the
+// command's variables as far as it can vouch for them (resolveLiteralPrefix),
+// where walkCommands resolves all of them or none.
+func walkDiscards(command, cwd string, fn func(walkStep)) {
+	newDiscardWalk(command, cwd).walk(fn)
+}
+
+// walkCommandsBare is walkDiscards that also reaches fn for a command of
 // redirections alone (`> f`), which opens its targets and runs nothing, or
 // of ( ) bodies and redirections (`( : ) > f`). Its step has no tokens and
 // empty words; a ( ) body is its group.
 func walkCommandsBare(command, cwd string, fn func(walkStep)) {
-	w := newShellWalk(command, cwd)
+	w := newDiscardWalk(command, cwd)
 	w.bare = true
 	w.walk(fn)
 }
@@ -156,6 +177,13 @@ func newShellWalk(command, cwd string) *shellWalk {
 		dir: cwd, cdpath: os.Getenv("CDPATH") != "", chains: new(int), steps: new(int),
 		mem: newWalkMemory(), outerSure: true, input: resolveLiteralVars(command),
 	}
+}
+
+// newDiscardWalk is newShellWalk for the discard guards (walkDiscards).
+func newDiscardWalk(command, cwd string) *shellWalk {
+	w := newShellWalk("", cwd)
+	w.input = resolveLiteralPrefix(command)
+	return w
 }
 
 // walkRead walks one text. code says the shell runs it as commands; with
@@ -228,8 +256,12 @@ func (w *shellWalk) walkUnread(text string, fn func(walkStep)) {
 // fail-closed (walkUnread) in place of the commands after it, its steps
 // marked walkStep.bash32.
 func (w *shellWalk) walkCmds(text string, cmds []shellCmd, fn func(walkStep)) {
-	groups := groupsOf(text, cmds)
+	groups, places := readGroups(text, cmds)
+	until, at := heldUntil(cmds, places), new(int)
+	defer func() { *at = len(cmds) }()
 	for i, c := range cmds {
+		*at = i
+		w.held = heldSpan{at: at, until: until[i]}
 		if !w.prose {
 			w.join(c.before)
 			w.joinChain(c.before)
@@ -882,6 +914,7 @@ func (w *shellWalk) stepFor(
 		redirs: c.redirs, targetWords: c.targets,
 		pipedConfig: in.namesConfig, words: c.words, cwd: w.dir, cwdSure: w.dirSure(),
 		stdinRedirected: c.stdinRedirected(), scriptOf: w.script, interp: w.interpText,
+		held: w.held,
 	}
 	*w.steps++
 	step.id = *w.steps

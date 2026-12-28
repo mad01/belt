@@ -194,6 +194,8 @@ type shellWalk struct {
 	// is read as code (walkProse).
 	feeds bool
 	depth int // how many subshells, -c scripts and evals deep the walk is
+	// held is the stretch the command being walked holds for (walkStep.held).
+	held heldSpan
 	// chain is the run of commands joined by && the walk is in (walkStep.chain),
 	// and chains counts the runs one walkCommands call has seen, nested walks
 	// included, so no two runs share a number. steps counts the steps the
@@ -756,26 +758,58 @@ func expandHomeVar(target string) string {
 // resolveLiteralVars returns command with each variable reference replaced by
 // the literal the command itself assigns that variable, as the shell would
 // expand it: `S=~/repo; git -C $S push` reads as a push from ~/repo, and
-// `S=~/repo; T=$S/sub` gives T the path under it. It is all or nothing. When anything in the command could leave a variable empty or
-// set it to something else by the time it is used, command comes back
-// unchanged, every reference stays as written, and the guards fail closed on
-// the directories they name. It refuses rather than parse shell structure;
-// plainShell, literalAssignments, substituteVars, and inertCommand each say
-// what they refuse. A variable set in a sourced file, a shell function, or an
-// alias is invisible here, as everything outside the command text is.
+// `S=~/repo; T=$S/sub` gives T the path under it. It is all or nothing. When
+// anything in the command could leave a variable empty or set it to something
+// else by the time it is used (literalUses), command comes back unchanged,
+// every reference stays as written, and the guards fail closed on the
+// directories they name. The two discard guards resolve more
+// (resolveLiteralPrefix).
 func resolveLiteralVars(command string) string {
-	if !strings.Contains(command, "$") || !plainShell(command) {
-		return command
+	uses, _ := literalUses(command)
+	return writeUses(command, uses)
+}
+
+// varUse is one variable reference of a command, at the offsets at, and the
+// value the shell expands it to.
+type varUse struct {
+	at    span
+	value string
+}
+
+// writeUses returns text with each of uses, in order, written out.
+func writeUses(text string, uses []varUse) string {
+	var b strings.Builder
+	done := 0
+	for _, u := range uses {
+		b.WriteString(text[done:u.at.from])
+		b.WriteString(u.value)
+		done = u.at.to
 	}
-	vars, ok := literalAssignments(command)
+	return b.String() + text[done:]
+}
+
+// literalUses returns the references in text to the variables it assigns a
+// literal. ok is false, with no uses, when it cannot vouch for one of them.
+// It refuses rather than parse shell structure; plainShell,
+// literalAssignments, varUses, and inertCommand each say what they refuse. A
+// variable set in a sourced file, a shell function, or an alias is invisible
+// here, as everything outside the command text is.
+func literalUses(text string) (uses []varUse, ok bool) {
+	if !strings.Contains(text, "$") {
+		return nil, true
+	}
+	if !plainShell(text) {
+		return nil, false
+	}
+	vars, ok := literalAssignments(text)
 	if !ok || len(vars) == 0 {
-		return command
+		return nil, ok
 	}
-	resolved, ok := substituteVars(command, 0, vars)
-	if !ok || !inertCommand(resolved, vars) {
-		return command
+	uses, ok = varUses(text, 0, vars)
+	if !ok || !inertCommand(writeUses(text, uses), vars) {
+		return nil, false
 	}
-	return resolved
+	return uses, true
 }
 
 // refusedChars are refused outside quotes: a backslash escapes or continues
@@ -787,7 +821,7 @@ const refusedChars = "\\`(){}[#"
 // doubleQuotedRefusedChars are the refusedChars that keep their meaning
 // inside double quotes: a backslash escapes the quote or a $, and a backtick
 // substitutes. The rest are text there; a $( or ${ in front of one is a
-// reference substituteVars refuses.
+// reference varUses refuses.
 const doubleQuotedRefusedChars = "\\`"
 
 // unquotedGlobChars are refused outside quotes: a glob, zsh's extended ^
@@ -901,12 +935,13 @@ func literalAssignments(command string) (map[string]literalVar, bool) {
 
 // assignedValue reads the value side of an assignment in the segment that
 // starts at offset at: the references in it to variables vars holds replaced
-// by their values (substituteVars), then read by literalValue. Only the
+// by their values (varUses), then read by literalValue. Only the
 // variables an earlier segment set count, so `A=/a B=$A` in one segment
 // resolves nothing. A value past maxLiteralValue resolves nothing either, so
 // a value doubled from segment to segment stays as written.
 func assignedValue(raw string, at int, vars map[string]literalVar) (string, bool) {
-	raw, ok := substituteVars(raw, at, vars)
+	uses, ok := varUses(raw, at, vars)
+	raw = writeUses(raw, uses)
 	if !ok || len(raw) > maxLiteralValue {
 		return "", false
 	}
@@ -936,8 +971,9 @@ func assignsOnly(tokens []string) bool {
 // unconditional reports whether segment i of command always runs, in the
 // shell itself: nothing before it is quoted, so it is no piece of a string
 // the split cut up; it starts the command or follows a ; or a newline, never
-// &&, || or a pipe; and no pipe follows it. splitSegments drops the
-// separators, so they are read back from the gaps between segments.
+// &&, || or a pipe; and no pipe follows it, nor an && list a lone & sends to
+// the background (runsInBackground). splitSegments drops the separators, so
+// they are read back from the gaps between segments.
 func unconditional(command string, segs []segment, i int) bool {
 	seg := segs[i]
 	start, end := 0, len(command)
@@ -947,9 +983,29 @@ func unconditional(command string, segs []segment, i int) bool {
 	if i+1 < len(segs) {
 		end = segs[i+1].off
 	}
+	gap := command[seg.off+len(seg.text) : end]
+	if strings.Contains(gap, "&&") && runsInBackground(command[end:]) {
+		return false
+	}
 	return !strings.ContainsAny(command[:seg.off], `'"`) &&
 		!strings.ContainsAny(command[start:seg.off], "&|") &&
-		!strings.Contains(command[seg.off+len(seg.text):end], "|")
+		!strings.Contains(gap, "|")
+}
+
+// runsInBackground reports whether a lone & may send the list rest starts in
+// to the background, where it runs in a subshell: one outside quotes, before
+// the first ;, that is no part of && or a redirection (`2>&1`, `&>`) and has
+// a command after it.
+func runsInBackground(rest string) bool {
+	parts := splitUnquoted(splitUnquoted(rest, ";")[0], "&")
+	for i, next := range parts[1:] {
+		prev := parts[i]
+		redirects := strings.HasSuffix(prev, ">") || strings.HasSuffix(prev, "<") || strings.HasPrefix(next, ">")
+		if prev != "" && next != "" && !redirects {
+			return true
+		}
+	}
+	return false
 }
 
 // plainValuePunct is the punctuation a literal value may hold besides
@@ -997,20 +1053,18 @@ var shellManagedNames = wordSet(`
 	SHELLOPTS BASHOPTS POSIXLY_CORRECT GLOBIGNORE
 `)
 
-// substituteVars returns text, which starts at offset base of the command,
-// with each $NAME or ${NAME} reference to a variable in vars replaced by its
-// value. A $ in single quotes is text and stays. ok is false when any other $
-// is anything else: a reference refAt rejects, one before or inside its
-// variable's assignment, one to a variable the command does not assign, or a
-// $ that starts no plain reference ($1, $?, ${S:-x}, $(pwd)). $HOME stays as
-// written for expandCdTarget to expand, as it did before variables resolved.
-func substituteVars(text string, base int, vars map[string]literalVar) (string, bool) {
-	var b strings.Builder
+// varUses returns each $NAME or ${NAME} reference to a variable in vars in
+// text, which starts at offset base of the command. A $ in single quotes is
+// text. ok is false when any other $ is anything else: a reference refAt
+// rejects, one before or inside its variable's assignment, one to a variable
+// the command does not assign, or a $ that starts no plain reference ($1, $?,
+// ${S:-x}, $(pwd)). $HOME is left out, for expandCdTarget to expand as it did
+// before variables resolved.
+func varUses(text string, base int, vars map[string]literalVar) (uses []varUse, ok bool) {
 	var quote byte
 	for i := 0; i < len(text); {
 		c := text[i]
 		if c != '$' || quote == '\'' {
-			b.WriteByte(c)
 			quote = nextQuote(quote, c)
 			i++
 			continue
@@ -1019,15 +1073,14 @@ func substituteVars(text string, base int, vars map[string]literalVar) (string, 
 		v, ok := vars[name]
 		switch {
 		case n > 0 && name == "HOME":
-			b.WriteString(text[i : i+n])
 		case n == 0 || !ok || base+i < v.from:
-			return "", false
+			return nil, false
 		default:
-			b.WriteString(v.value)
+			uses = append(uses, varUse{at: span{i, i + n}, value: v.value})
 		}
 		i += n
 	}
-	return b.String(), true
+	return uses, true
 }
 
 // refAt reads the variable reference starting at command[i], a $, and returns

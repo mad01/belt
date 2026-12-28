@@ -3,7 +3,7 @@
 Moved from thismoon [ADR-0058](https://github.com/mad01/thismoon/blob/main/docs/adr/0058-belt-judges-git-where-it-runs.md) when belt left that repo.
 
 **Date:** 2026-12-08
-**Status:** Accepted
+**Status:** Accepted, amended 2026-12-28
 
 **Scope:** `internal/guard`: the directory walk in `gitutil.go`
 (`gitCommandsAt`, `walkSegments`, `resolveDir`) and the guards that read
@@ -47,7 +47,8 @@ on 2026-10-02 (thismoon #182). Other alternatives were not recorded.
   the way the shell would, so each spelling names the same directory as the
   absolute path. A variable the command sets once to a literal path, or to
   a path built only from variables set that way earlier, with nothing that
-  could change it, is substituted first.
+  could change it, is substituted first. For the two discard guards that is
+  nothing before the use (amendment below).
 - A target only a shell can resolve leaves the directory unknown (`""`).
   So does a `cd` that may not have run, and a `--git-dir`, `--work-tree`
   or `GIT_DIR` that points git at another repository.
@@ -78,3 +79,31 @@ on 2026-10-02 (thismoon #182). Other alternatives were not recorded.
 - A new reader of the walk chooses its own meaning for unknown, and does not
   fall back to the session cwd.
 - What would make the decision worth revisiting was not recorded.
+
+## Amendment (2026-12-28)
+
+The discard guards, git-discard and file-discard, deny a path they cannot
+read. One loop, `$?` or `$(...)` anywhere in a command left every variable
+in it unread, so `S=/tmp/x; cp a "$S/b"; for f in *; do ...; done` was
+denied for the copy.
+
+- **Decision.** These two guards resolve the longest leading part of the
+  command that passes every check above, cut after a `;` or newline outside
+  quotes (`resolveLiteralPrefix`). The rest stays as written and is judged as
+  before.
+- **Why it holds.** The shell runs that part before the rest, so nothing
+  after the cut changes what a variable held in it. The part has balanced
+  quotes and no group, reserved word or heredoc, so nothing is open at the
+  cut.
+- **Text that can set no variable does not end the part** (`maskInert`). That
+  is a comment, a heredoc with a quoted delimiter, a `set` with only `-e`,
+  `-u`, `-x` and `-o pipefail`, and a `printf` that prints only text. An
+  `export` of plain assignments counts as the assignments.
+- **No new pass.** A resolved path meets the rules a written-out path meets.
+  An unread one still denies.
+- **Every other reader keeps the whole-command rule.** git-push-main fails
+  closed on an unknown directory, and a push rarely shares a command with a
+  loop.
+
+A command whose variable hid a script or a missing folder can now deny,
+since the guard reads what the written-out path would have shown it.

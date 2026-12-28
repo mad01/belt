@@ -52,8 +52,28 @@ type openGroup struct {
 // the start of the next command its body. A closer out of place drops every
 // group open at that point, so none ends at the wrong command.
 func groupsOf(text string, cmds []shellCmd) map[int]*shellGroup {
+	groups, _ := readGroups(text, cmds)
+	return groups
+}
+
+// groupPlace is where a command stands among the groups of its text: how
+// many are open once it is read (depth), the word that closes the innermost
+// one, "" for none, and whether the command opens a group, so it is the
+// first one in it. unread marks a command that may be in a group belt cannot
+// match to its end.
+type groupPlace struct {
+	depth         int
+	closer        string
+	opens, unread bool
+}
+
+// readGroups is groupsOf that also returns each command's groupPlace. A
+// closer out of place means a group belt cannot match, so every command may
+// be in one.
+func readGroups(text string, cmds []shellCmd) (groups map[int]*shellGroup, places []groupPlace) {
 	var open []openGroup
-	groups := map[int]*shellGroup{}
+	groups, places = map[int]*shellGroup{}, make([]groupPlace, len(cmds))
+	unread := len(cmds)
 	head := ""
 	for i, c := range cmds {
 		pending := head
@@ -61,16 +81,121 @@ func groupsOf(text string, cmds []shellCmd) map[int]*shellGroup {
 		if len(c.words) > 0 && groupClosers[c.words[0].raw] {
 			n := len(open)
 			if len(c.words) > 1 || n == 0 || open[n-1].closer != c.words[0].raw {
-				open = nil
+				open, unread = nil, 0
 				continue
 			}
 			groups[i] = open[n-1].group(text, cmds[:i])
 			open = open[:n-1]
+			places[i] = placeIn(open)
 			continue
 		}
+		before := len(open)
 		open, head = opensIn(text, c, i, pending, open)
+		places[i] = placeIn(open)
+		places[i].opens = len(open) > before
 	}
-	return groups
+	if len(open) > 0 {
+		unread = min(unread, open[0].at)
+	}
+	for i := unread; i < len(places); i++ {
+		places[i].unread = true
+	}
+	return groups, places
+}
+
+// placeIn is the place of a command read with the groups open around it.
+func placeIn(open []openGroup) groupPlace {
+	if len(open) == 0 {
+		return groupPlace{}
+	}
+	return groupPlace{depth: len(open), closer: open[len(open)-1].closer}
+}
+
+// blockEnds are the indexes of the first command past what a command of one
+// group is in: the branch of the group (block), the list up to a ;, a & or a
+// newline (list), and its run of && and | (run). background marks a list a
+// lone & sends to the background.
+type blockEnds struct {
+	block, list, run int
+	background       bool
+}
+
+func endsAt(i int) blockEnds { return blockEnds{block: i, list: i, run: i} }
+
+// heldUntil returns, for each command of cmds, the index of the first
+// command after it that may run without it having run, or not in the shell
+// it ran in (blockEnds.held). Every command from it up to there finds what
+// it set. A command in a group belt cannot match holds for nothing, and one
+// before that group holds up to it.
+func heldUntil(cmds []shellCmd, places []groupPlace) []int {
+	until := make([]int, len(cmds))
+	depth, read := 0, len(cmds)
+	for i, p := range slices.Backward(places) {
+		depth = max(depth, p.depth)
+		if p.unread {
+			read = i
+		}
+	}
+	ends := make([]blockEnds, depth+1)
+	ends[0] = endsAt(read)
+	for i, c := range slices.Backward(cmds) {
+		until[i] = i + 1
+		if places[i].unread || c.commentOnly() {
+			continue
+		}
+		in := &ends[places[i].depth]
+		switch c.after {
+		case jointList, jointBg:
+			in.list, in.run, in.background = i+1, i+1, c.after == jointBg
+		case jointOr:
+			in.run = i + 1
+		}
+		if c.after != jointPipe {
+			until[i] = max(i+1, in.held(joinedBy(cmds, i), places[i]))
+		}
+		if i == 0 {
+			break
+		}
+		// The group the command before is in, or its branch, ends here.
+		outer := places[i-1].depth
+		if outer > places[i].depth || len(c.words) > 0 && hasWord("else elif", c.words[0].raw) {
+			ends[outer] = endsAt(i)
+		}
+	}
+	return until
+}
+
+// held is the index a command at place, joined by before to the one in
+// front of it, holds up to, 0 for one that holds for nothing: one after ||
+// or a pipe. The first command of a list holds to the end of its group's
+// branch: the whole text, a { } or loop body, or an if up to its next elif or
+// else. One after && holds as long as && and | go on. The arms of a case look
+// like one list after another, so there, and in a list a lone & sends to the
+// background, a command holds to the end of its list.
+func (in blockEnds) held(before joint, place groupPlace) int {
+	if place.opens {
+		before = jointList // the joint in front is the group's
+	}
+	switch {
+	case before == jointPipe, before == jointOr:
+		return 0
+	case before == jointAnd:
+		return in.run
+	case in.background, place.closer == "esac":
+		return in.list
+	}
+	return in.block
+}
+
+// joinedBy is the joint in front of command i. A comment on a line of its
+// own after && or || does not end the list, so the joint in front of the
+// comment counts.
+func joinedBy(cmds []shellCmd, i int) joint {
+	before := cmds[i].before
+	for k := i - 1; k >= 0 && before == jointList && cmds[k].commentOnly(); k-- {
+		before = cmds[k].before
+	}
+	return before
 }
 
 // opensIn pushes the groups command c, at index i, opens onto open: each
