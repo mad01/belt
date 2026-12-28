@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/mad01/thismoon v0.0.0-20261224095952-3b4cc9a35917
+	github.com/mad01/thismoon v0.1.0
 	github.com/sourcegraph/zoekt v0.0.0-20261211025200-273b279f1963
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/sync v0.25.0
