@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.1](https://github.com/mad01/belt/compare/v3.2.0...v3.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **guard:** read literal variables before a discard and close two temp-folder holes ([#3](https://github.com/mad01/belt/issues/3)) ([3d68e66](https://github.com/mad01/belt/commit/3d68e662c94bec6b042c660e388b95027182267e))
+
 ## [3.2.0](https://github.com/mad01/belt/compare/v3.1.8...v3.2.0) (2026-12-28)
 
 
