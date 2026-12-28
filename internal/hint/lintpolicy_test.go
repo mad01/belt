@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 func newLintPolicyHint(repo string, exclude []string) *LintPolicy {
@@ -205,7 +205,7 @@ func TestLintPolicyOncePerSession(t *testing.T) {
 
 // TestLintPolicyDirResolution pins which directory the resolvers see for
 // each commit, and that a directory only a shell can resolve keeps the hint
-// quiet without a lookup (docs/adr/0058).
+// quiet without a lookup (docs/adr/0010).
 func TestLintPolicyDirResolution(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

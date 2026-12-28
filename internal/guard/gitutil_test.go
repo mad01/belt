@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // TestMain clears CDPATH, which the cd tracking reads from belt's own
@@ -92,7 +92,7 @@ func invocationDirs(cmds []gitInvocation) []string {
 // TestGitCommandsAt pins where the parser places an invocation: the tracked
 // shell directory for a bare one, the -C target for the rest, expanded the
 // way the shell would (resolveDir), and "" for a target only a shell can
-// expand (docs/adr/0058).
+// expand (docs/adr/0010).
 func TestGitCommandsAt(t *testing.T) {
 	t.Setenv("HOME", "/Users/tester")
 	const home = "/Users/tester"

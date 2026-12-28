@@ -9,13 +9,13 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/mcptool"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/mcptool"
 )
 
 // EmDashID identifies the em dash hint. One id is registered twice in All,
-// once for external-text and once for bash (docs/adr/0008).
+// once for external-text and once for bash (docs/adr/0001).
 const EmDashID = "em-dash"
 
 // emDash is U+2014, written as an escape so this file stays free of the

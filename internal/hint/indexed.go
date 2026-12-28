@@ -3,7 +3,7 @@ package hint
 import (
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // repoForPath names the git working tree p sits in as `<parent-dir>/<repo-dir>`,

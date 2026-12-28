@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // FileDiscardID identifies the guard against shell deletes of work no commit
@@ -451,7 +451,7 @@ func (j *discardJudge) lossCall(
 
 // callOperand judges one operand of a loss call (lossCall). A file an
 // in-place edit names as plain text passes (namedLiterally,
-// docs/adr/0033).
+// docs/adr/0007).
 func (j *discardJudge) callOperand(
 	call *lossCall,
 	op lossOperand,

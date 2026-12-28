@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/gitloc"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // GitPushMainID identifies the git-push-to-default-branch guard.
@@ -27,7 +27,7 @@ var defaultBranches = map[string]bool{"main": true, "master": true}
 // is on the guard's allow_repos allowlist. A machine class where direct
 // pushes are fine (a personal machine, say) disables the guard in its
 // rendered config; everywhere else, and on a machine with no config at all,
-// pushes to the default branch are denied (docs/adr/0010).
+// pushes to the default branch are denied (thismoon ADR-0010).
 type GitPushMain struct {
 	cfg config.Config
 	// resolveBranch returns the current branch of the repo at dir, or ""
@@ -100,7 +100,7 @@ func (g *GitPushMain) Check(in Input) *Denial {
 // checkPush judges one push against the directory it runs in. An empty
 // push.dir means that directory could not be determined, and the push is
 // handed to unknownDirDenial rather than resolved against a guessed location
-// (docs/adr/0058).
+// (docs/adr/0010).
 // So is a push that needs the current branch where git cannot read one: the
 // shell may not be in that directory at all, after a cd that failed before a
 // `;` or one that found its target through CDPATH, and a push from a
@@ -624,7 +624,7 @@ func unsureRefDenial(word string) *Denial {
 
 // pushExempt reports whether the repo at dir may take a direct default-
 // branch push: the shared direct_main_repos list (this guard is one of its
-// two readers, docs/adr/0013) or the guard's own allow_repos. Empty lists
+// two readers, docs/adr/0003) or the guard's own allow_repos. Empty lists
 // and unresolved repos fail closed: only an explicit, successfully-resolved
 // match exempts a push. Patterns match as they do everywhere else in the
 // config — exactly, or by trailing "/*" org wildcard.

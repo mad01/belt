@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // This file holds file-discard's trust in committed code: in code read
 // from a file git holds committed, a delete whose path belt cannot read
-// passes, and a literal path still takes the ladder (docs/adr/0034).
+// passes, and a literal path still takes the ladder (docs/adr/0008).
 
 // unknown returns loss, a delete whose path belt cannot read, unless the
 // code being judged comes from a committed file (committedCode), and so

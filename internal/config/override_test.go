@@ -54,7 +54,7 @@ func TestParseOverride(t *testing.T) {
 // machine that exports XDG_CONFIG_HOME. GitHub's Linux runners do and macOS
 // does not, which is how this passed locally while CI saw six overrides: the
 // cli package's override tests write three files of their own, and the two
-// package binaries run at the same time under `go test ./tools/belt/...`.
+// package binaries run at the same time under `go test ./...`.
 func isolateOverrides(t *testing.T) string {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())

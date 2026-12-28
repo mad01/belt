@@ -7,9 +7,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 // preferCSLMarkerPrefix starts the seen-file id that keeps the hint to one
@@ -20,7 +20,7 @@ const preferCSLMarkerPrefix = "prefer-csl:"
 // when a bash command did a multi-file search inside a repo csl already
 // indexes, or inside a linked worktree of one. It fires after the fact: the
 // grep has run and its output stands, so the cost of a false positive is one
-// line of ignored advice rather than a stalled session (docs/adr/0008). It
+// line of ignored advice rather than a stalled session (docs/adr/0001). It
 // speaks once per checkout per agent per session: a hint that repeats on
 // every grep becomes wallpaper.
 type PreferCSL struct {

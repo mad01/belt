@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/guard"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
 )
 
 func TestToInputRead(t *testing.T) {

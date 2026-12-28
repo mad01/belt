@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // sourceDir makes a folder of real files for the publish guard to read:

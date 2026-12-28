@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/mcptool"
+	"github.com/mad01/belt/v3/internal/mcptool"
 )
 
 // ReadTotalLines reads the whole file's line count from a Read tool

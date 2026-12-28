@@ -7,8 +7,8 @@ import (
 	"io"
 	"reflect"
 
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/hint"
 )
 
 // PayloadDenyID labels the denial a payload belt cannot read produces, in

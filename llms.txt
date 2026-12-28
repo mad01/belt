@@ -1,0 +1,36 @@
+# belt
+
+> Guard hooks for coding agents. belt runs as Claude Code hooks: a guard denies a risky tool call before it runs, an allow approves one narrow read-only call shape, a hint adds advice after a call, and a ledger entry records a session event. A pi package brings the same guards and hints to the pi coding agent.
+
+belt is one Go module, `github.com/mad01/belt/v3`, under the MIT license. It is a single CLI with no daemon. Release builds target macOS on Apple Silicon. Build it from a checkout with `make build`, or let [ralph](https://github.com/mad01/ralph) install it from the recipe in this repo. The CLI prints its agent-facing docs with `belt docs`.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/mad01/belt/main/README.md): what each guard, allow and hint does, the install, the pi package and the commands
+- [Hooks](https://raw.githubusercontent.com/mad01/belt/main/docs/hooks.md): every guard and hint in depth, and how to wire them into Claude Code
+- [Configuration](https://raw.githubusercontent.com/mad01/belt/main/config.md): the config file, every key and its default
+- [Architecture](https://raw.githubusercontent.com/mad01/belt/main/architecture.md): the packages and how a hook payload becomes a decision
+- [Why belt](https://raw.githubusercontent.com/mad01/belt/main/why.md): the problem it solves and what it leaves out
+- [Releasing](https://raw.githubusercontent.com/mad01/belt/main/docs/releasing.md): how a release is cut, and how to verify a download with cosign
+- [Security](https://raw.githubusercontent.com/mad01/belt/main/SECURITY.md): what counts as a vulnerability and how to report one
+
+## Operating docs
+
+- [belt](https://raw.githubusercontent.com/mad01/belt/main/operating.md): how `belt` runs, where its config and state live, its failure modes and the first moves when it breaks
+
+## Recipe
+
+- [Recipe notes](https://raw.githubusercontent.com/mad01/belt/main/recipes/belt/CLAUDE.md): what the ralph recipe installs and how a dotfiles repo uses it as a recipe source
+
+## Decision records
+
+- [0001](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0001-belt-hints-alongside-guards.md): advisory hints beside guards that deny
+- [0002](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0002-repo-local-belt-overlay-hints-only.md): a repo's `.belt.yaml` sets hints only and can never deny
+- [0003](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0003-purpose-named-repo-lists.md): repo lists are named for their purpose, with no global exclude
+- [0004](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0004-public-bound-repos-enumerated.md): the config lists the public repos the internal-name guards protect
+- [0005](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0005-belt-ledger-and-watcher.md): the ledger records events, and one command wakes a session
+- [0006](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0006-belt-allow-read-only-git-c.md): an allow for read-only `git -C` calls
+- [0007](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0007-belt-named-in-place-edit-passes.md): an in-place edit of a named file passes
+- [0008](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0008-belt-file-discard-trusts-committed-code.md): file-discard trusts a delete it cannot read in committed code
+- [0009](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0009-belt-payload-decode-strict-only-for-guard-fields.md): a payload belt cannot decode denies, and only guard fields are strict
+- [0010](https://raw.githubusercontent.com/mad01/belt/main/docs/adr/0010-belt-judges-git-where-it-runs.md): each git command is judged in the directory it runs in

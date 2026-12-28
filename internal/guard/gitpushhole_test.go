@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // holeExemptRepo is the repo the exempt cases push from.

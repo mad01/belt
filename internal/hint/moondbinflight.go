@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/gitloc"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // maxInflightPaths caps the paths the session-start block lists. Past a
-// handful the block stops being read (docs/adr/0008); the rest are counted.
+// handful the block stops being read (docs/adr/0001); the rest are counted.
 const maxInflightPaths = 10
 
 // moondbTimeout bounds the call to moondb serve: the session is opening,

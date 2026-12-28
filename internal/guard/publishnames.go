@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/mcptool"
 	"github.com/mad01/thismoon/kit/gitloc"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/mcptool"
 )
 
 // PublishInternalNamesID identifies the publish-time internal-name firewall.
@@ -459,7 +459,7 @@ func (g *PublishInternalNames) fedGhPublication(
 // gitPublications dispatches one git invocation by subcommand, in the
 // directory the parser placed it. An unknown directory scans nothing: g.git
 // answers "" for an empty dir rather than running in belt's own process cwd
-// (docs/adr/0058).
+// (docs/adr/0010).
 func (g *PublishInternalNames) gitPublications(
 	command string,
 	c gitInvocation,
@@ -1178,7 +1178,7 @@ func (g *PublishInternalNames) ghTarget(c ghInvocation, cwd string) (repo string
 // method where the endpoint usually sits. Other api endpoints stay out of
 // the floor on purpose: the whole command text is scanned, so guarding
 // `gh api orgs/<org>/...` would deny every call into an internal org
-// (docs/adr/0015).
+// (docs/adr/0004).
 func (c ghInvocation) publicByNature() bool {
 	switch c.group {
 	case "gist":

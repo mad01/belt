@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cache"
+	"github.com/mad01/belt/v3/internal/cache"
 )
 
 // seen suppresses repeat advice within one session. Without it a hint meant

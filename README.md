@@ -4,7 +4,7 @@ Guard, hint and ledger hooks for Claude Code sessions. belt inspects tool calls 
 
 Named for the layer it adds: suspenders holds up the git side (pre-commit secret scanning and internal-name guard). belt holds up the session side, before anything reaches git.
 
-belt has four concepts, and the split is deliberate (see `docs/adr/0008`, `docs/adr/0024` and `docs/adr/0032`):
+belt has four concepts, and the split is deliberate (see `docs/adr/0001`, `docs/adr/0005` and `docs/adr/0006`):
 
 - **Guards** run as a PreToolUse hook and can deny. They are reserved for damage that is hard to undo.
 - **Allows** run in the same PreToolUse hook, only after every guard passed with no denial and no warning, and can answer allow so a call runs without a permission prompt. They cannot deny, and each is off until the config turns it on.
@@ -40,7 +40,7 @@ One allow exists, and it is off until `allows.git-c-read.enabled` is set:
 
 - `git-c-read`: answers allow for a Bash call made only of read-only `git -C <dir> <subcommand>` commands. A Claude Code rule like `Bash(git status:*)` never matches the `-C` form, and a wider rule would also match `git -C x -c core.fsmonitor=<cmd> status`, which runs code. The subcommand must be status, log, diff, show, rev-parse or ls-files, or the listing form of branch, remote or worktree, with no argument that writes a file, runs a program or reads outside the repo. The call may join such commands with `;`, `&&` or `||` and quote their arguments, and nothing else: a pipe, a redirect, a variable or a glob means no answer. The repo git would find from the dir must be a normal one, with no embedded git directory on the way up and no config that moves its work tree, and its work tree and git directory must both sit inside the session's own work tree or a directory listed under `allows.git-c-read.roots`. A linked worktree therefore needs its main checkout under a root too. A repository nested in another one's work tree there, such as an unpacked archive with a `.git` directory of its own, gets no answer, so under the session's work tree only the session's own repository and its linked worktrees count. Those roots are the safety boundary, because the read commands still run code a repo's own `.git/config` names, such as `core.fsmonitor`.
 
-An allow has no denial path. When it gives no answer, the call goes to Claude Code's own permission check as before. Per the Claude Code hooks documentation, a hook allow skips the permission prompt and does not override a settings deny or ask rule. Whether it also skips the auto-mode classifier is not verified (docs/adr/0032).
+An allow has no denial path. When it gives no answer, the call goes to Claude Code's own permission check as before. Per the Claude Code hooks documentation, a hook allow skips the permission prompt and does not override a settings deny or ask rule. Whether it also skips the auto-mode classifier is not verified (docs/adr/0006).
 
 ## Hints
 
@@ -48,7 +48,7 @@ The built-in hints add advisory context the agent reads next to a tool result or
 
 - `prefer-csl`: after a bash command sweeps multiple files inside a repo csl already indexes, hands back the equivalent `csl search` command, then the `csl_search` call, with the pattern translated to zoekt syntax. It names the repo the command searched, following a leading `cd`, `git -C` or an absolute path. Inside a linked git worktree it hands over `--worktree <root>` instead, which searches the worktree's own index rather than the main checkout. It speaks once per checkout per agent per session. Pipe filters (`cmd | grep x`) and greps of one or two named files don't fire, since they aren't what csl replaces.
 - `read-size`: fires after a Read or a `csl_read` without a range pulls in a file of 600 lines or more (`large_file_lines`, shared with the large-read guard) from a repo csl indexes. With large-read wired, a whole-file Read it refuses never runs, so the hint speaks for the reads the guard let through and for `csl_read`. It names the file and its line count, then hands over a `csl_ask` call scoped to that file, for when only an answer is needed. That is the guard's call, with the same `max_lines` rule, and past 20000 lines it points at ranged reads instead. After it come the `csl_outline` call for orientation, and `csl_read` or a ranged Read for a region the agent will edit. In a linked worktree of an indexed repo both calls name the worktree's root. After a Read it stays silent on a file the guard passes as one the call cannot answer from. It speaks only for file types `csl_outline` has symbols for, and once per file per agent per session, whichever of the two tools read it. Its PostToolUse matcher is `Read|mcp__csl__csl_read`, where the middle segment is the name the consuming repo registers the csl MCP server under.
-- `commit-policy`: after a `git commit` lands on main or master of a repo not opted out via `exclude_repos`, states the branch + PR commit policy. It also hands back the two commands that move the commit onto a branch. The post-commit half of the branch-discipline pair: the git-push-main guard denies the push, this hint catches the mistake while it is still a cheap fix. Repos with no origin remote stay silent. A repo can version its own policy in a root `.belt.yaml` overlay (opt-out, replacement protected branches, an appended message); hints-only by design, guards never read repo files (docs/adr/0012).
+- `commit-policy`: after a `git commit` lands on main or master of a repo not opted out via `exclude_repos`, states the branch + PR commit policy. It also hands back the two commands that move the commit onto a branch. The post-commit half of the branch-discipline pair: the git-push-main guard denies the push, this hint catches the mistake while it is still a cheap fix. Repos with no origin remote stay silent. A repo can version its own policy in a root `.belt.yaml` overlay (opt-out, replacement protected branches, an appended message); hints-only by design, guards never read repo files (docs/adr/0002).
 - `lint-policy`: after a `git commit` in a repo whose root `.belt.yaml` declares a `hints.lint-policy.message`, relays that message once per session per repo. The repo states its own fmt/lint toolchain, belt only picks the moment (no language→tool table, nothing executed). A trigger that already names the toolchain (`make lint && git commit`) is skipped without spending the nudge.
 - `moondb-inflight`: when a session opens inside a git checkout, lists the files other sessions edited there that no commit has taken yet. A commit, stash or reset then won't sweep up or throw away their work unseen. It asks moondb, keeps the files git status shows dirty, and caps at ten; outside a repo, or with moondb down or too old, it stays silent.
 - `agent-memory`: when a session opens, injects the agent memory indexes (`~/.config/agent-memory/MEMORY.md`, plus `~/.config/agent-memory-work/MEMORY.md` on machines that have one). Cross-agent facts then arrive as context instead of relying on instruction prose to prompt a read. A missing store is silence, so the work index never appears on personal machines. The whole block stays within a 9,000-byte budget, under Claude Code's 10,000-character hook output limit; other session-start hints share that limit, so large ones can still push the combined output past it. The work index, when one exists, holds a quarter of it. `belt doctor` warns as the stores near the budget and names a store that gets cut. Claude Code's settings entry runs `belt hint session-start --agent claude-code`. With that flag, a store whose directory Claude Code's `autoMemoryDirectory` setting names is left out while auto memory is on, because Claude Code loads that `MEMORY.md` itself. belt reads the setting from the files Claude Code reads it from, with the same precedence; `~/.claude/settings.local.json` counts only for a session started in the home directory. The other store then gets the whole budget. Without the flag, as in Codex and pi, both stores are injected. `belt doctor` says which store a setting names, which file it came from, and whether the flag leaves it out or auto memory is off.
@@ -64,22 +64,34 @@ Beyond the built-ins, a `custom_hints` config section registers named hints that
 
 StopFailure fires when a turn ends because the API gave up after its retries (rate limit, overload, auth, billing). Only the final error reaches the transcript, so without this entry a dead turn leaves no trace. The entry's title and its `error` tag name the error type, and the rendered API error is its message. Unlike the other events it isn't recorded at `info`: it is `warn` when the API gave up on a transient error and `error` when the user has to act.
 
-`belt record` never writes to stdout or stderr and always exits 0 for a valid event, a broken config and a panic included. On SubagentStop any output keeps the subagent running, and on TaskCompleted, TeammateIdle and PreCompact a non-zero exit blocks. So the ledger is built to be unable to steer a session (docs/adr/0024).
+`belt record` never writes to stdout or stderr and always exits 0 for a valid event, a broken config and a panic included. On SubagentStop any output keeps the subagent running, and on TaskCompleted, TeammateIdle and PreCompact a non-zero exit blocks. So the ledger is built to be unable to steer a session (docs/adr/0005).
 
 `belt watch` is the opt-in inbox watcher, off until `watch.enabled` is set. It runs as an asyncRewake hook on Stop and SessionStart, so it starts each time the session goes idle. It polls the events service for entries under `belt-inbox` whose `to` tag is the session's id. When items arrive it prints them on stderr and exits 2, which wakes the session with them. It is the one belt command that exits non-zero on purpose. Each item is delivered once, and a watcher that times out, finds the service down, or is superseded by a newer one for the same session exits 0 silently.
 
 ## Install
 
-Built and installed by ralph (`recipes/belt/recipe.toml`); hook registration lives in the consuming repo's Claude settings template, which agent-sync applies. A worked hooks block, the shape the maintainer's fleet installs, is in `examples/dotfiles/recipes/agent-config/settings.json` at the repo root, and a worked belt config file in `examples/dotfiles/recipes/claude-hooks/`. To build and install manually:
+Built and installed by ralph (`recipes/belt/recipe.toml`); hook registration lives in the consuming repo's Claude settings template, which agent-sync applies. A worked hooks block, the shape the maintainer's fleet installs, is thismoon's [`agent-config/settings.json`](https://github.com/mad01/thismoon/blob/main/examples/dotfiles/recipes/agent-config/settings.json), and a worked belt config file is in its [`claude-hooks/`](https://github.com/mad01/thismoon/tree/main/examples/dotfiles/recipes/claude-hooks). To build and install manually:
 
 ```bash
 make build    # produces ./belt binary
 make install  # build + cp to ~/code/bin/belt + adhoc codesign
 ```
 
+### With mise
+
+[mise](https://mise.jdx.dev) installs the release binary through its `github` backend. Releases are tagged plain `vX.Y.Z`, so it needs no tool alias and no `version_prefix`:
+
+```bash
+mise use -g github:mad01/belt
+```
+
+Releases carry a macOS arm64 build only. `mise upgrade` moves to a newer release, and [releasing](docs/releasing.md) shows how to verify a download.
+
+mise installs the binary and nothing else. belt guards nothing until the hook entries that call it are in `~/.claude/settings.json`: [hooks](docs/hooks.md#wiring-belt-into-claude-code) has the block to copy. That block calls `~/code/bin/belt`, where `make install` puts the binary. With a mise install, replace that path in every command with the output of `mise which belt`: a hook whose command is not found does not block anything.
+
 ## pi package
 
-`pi/` brings the same guards and hints to the pi coding agent as a pi package. pi loads it in place, so a machine declares it in pi's `settings.json` as `{ "source": "~/.config/ralph/sources/thismoon/tools/belt/pi" }` and gets every merge to main on the next `ralph up`. It has three extensions:
+`pi/` brings the same guards and hints to the pi coding agent as a pi package. pi loads it in place, so a machine declares it in pi's `settings.json` as `{ "source": "~/.config/ralph/sources/belt/pi" }` and gets every merge to main on the next `ralph up`. It has three extensions:
 
 - `permission-gate.ts` runs `belt check bash`, `belt check write` and `belt check external-text` before each tool call and blocks on a `DENY` line. It fails closed when belt is missing or errors. After belt it applies the allow, ask and deny lists from `~/.claude/settings.json`. Each belt denial is also announced on pi's extension bus as `belt:deny` with `{ kind, target, reason }`, which the session-band mod counts. Every denial someone decided (a belt guard, a Claude settings deny rule, or the user) is announced as `belt:permission-denied` with `{ source, reason, toolName, toolCallId }`, which `belt-hooks.ts` records in the ledger. pi-mcp-adapter's script mode (`mcpScript`) makes its MCP calls inside the adapter, where neither belt nor those lists see them, so every `mcpScript` call asks first. With no UI and no parent session to ask, that is a block. While it is loaded it sets `globalThis[Symbol.for("mad01.pi.belt-gate")]`. pi says nothing when a declared package path is missing, so an extension outside the package can check that marker and block tool calls when no gate loaded.
 - `permission-broker.ts` carries a headless subagent's confirmation to the root session over a private socket, so a subagent never approves its own call.
@@ -138,7 +150,7 @@ Doctor then shows the ledger and watch settings and whether the events service t
 
 When a deny surprises you: `check` shows the verdict, `doctor` shows the state that produced it, `config` shows which file and key to change.
 
-`belt version` prints the bare version token of the installed build. With `-o json` it prints the full build metadata (`version`, `commit`, `tag`, `build_time`), the same four keys every tool in this repo reports, so one probe can ask any of them what build is running.
+`belt version` prints the bare version token of the installed build. With `-o json` it prints the full build metadata (`version`, `commit`, `tag`, `build_time`), the same four keys every [thismoon](https://github.com/mad01/thismoon) tool reports, so one probe can ask any of them what build is running.
 
 `belt hook <event>`, `belt hint <event>`, `belt record <event>` and `belt watch` are the real hook entrypoints, with the payload on stdin; Claude Code invokes them, not the user. `hook` carries deny decisions for guards on stdout, for the bash, write, external-text and read events, or an allow decision when no guard denied and an enabled allow approved. `hint` carries `additionalContext` JSON for the bash, read, external-text, session-start and subagent-start events. `record` prints nothing. `watch` prints only when it wakes the session, on stderr with exit 2.
 
@@ -148,13 +160,13 @@ Toggles, `exclude_paths`, `extra_patterns`, and `allow_repos` live in `~/.config
 
 A config file that is present but fails to parse or validate is different from a missing one. In that case belt can't tell "no rules" from "the rules didn't load". So every guarded tool call is denied with `belt[config]:` and the file to fix, until the file is fixed or moved aside.
 
-`allow_repos` exempts specific repositories from a guard by canonical `host/owner/repo`, or a trailing `/*` org wildcard. For example, `guards.git-push-main` with `allow_repos: [github.com/mad01/dotfiles]` permits direct pushes to the default branch in that repo. Every other repo stays fail-closed. Hints take the mirror-image key, `exclude_repos`.
+`allow_repos` exempts specific repositories from a guard by canonical `host/owner/repo`, or a trailing `/*` org wildcard. For example, `guards.git-push-main` with `allow_repos: [github.com/you/dotfiles]` permits direct pushes to the default branch in that repo. Every other repo stays fail-closed. Hints take the mirror-image key, `exclude_repos`.
 
-One shared list, top-level `direct_main_repos`, is purpose-named. It states which repos' workflow is direct-to-main. It is read by exactly git-push-main (push allowed) and the commit-policy hint (advice silenced), never by any other check. That is why editing it can't disarm an unrelated guard (docs/adr/0013).
+One shared list, top-level `direct_main_repos`, is purpose-named. It states which repos' workflow is direct-to-main. It is read by exactly git-push-main (push allowed) and the commit-policy hint (advice silenced), never by any other check. That is why editing it can't disarm an unrelated guard (docs/adr/0003).
 
-The other shared list, `public_repos`, states which repos are public or headed there. It is read by exactly the two internal-name guards. Internal names are blocked in listed repos and allowed everywhere else. That split is what lets an internal org hosted on github.com work without exemptions. A rendering without the key keeps the older rule that every github.com repo is public-bound (docs/adr/0015).
+The other shared list, `public_repos`, states which repos are public or headed there. It is read by exactly the two internal-name guards. Internal names are blocked in listed repos and allowed everywhere else. That split is what lets an internal org hosted on github.com work without exemptions. A rendering without the key keeps the older rule that every github.com repo is public-bound (docs/adr/0004).
 
-An exemption that should hold on only some machines goes in those machines' rendered config file, because there is no machine-profile switch inside the config (docs/adr/0010).
+An exemption that should hold on only some machines goes in those machines' rendered config file, because there is no machine-profile switch inside the config ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md)).
 
 A third top-level key, `large_file_lines` (600 when unset), is the line count at which a whole-file read counts as large. The large-read guard and the read-size hint both read it, so the refusal and the advice never disagree about what is large.
 
@@ -185,6 +197,12 @@ make lint
 
 - [architecture](architecture.md): internal structure and data flow
 - [operating](operating.md): runtime behavior, failure modes, first moves
-- [why](why.md): why this component exists
+- [why](why.md): why belt exists
 - [config](config.md): configuration reference
 - [hooks](docs/hooks.md): every guard and hint in depth, plus the Claude Code wiring
+- [releasing](docs/releasing.md): how a release is cut and how to verify a download
+- [decision records](docs/adr/): why belt works the way it does
+
+## License
+
+[MIT](LICENSE)

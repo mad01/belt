@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/hint"
 	"github.com/mad01/thismoon/buildinfo"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
 )
 
 func writeFile(t *testing.T, dir, name, content string) string {
@@ -256,7 +256,7 @@ func TestDoctorReportsMissingConfigs(t *testing.T) {
 }
 
 func TestDoctorReportsBuildMetadata(t *testing.T) {
-	setBuildInfo(t, "abc1234", "abc1234def5678", "belt/v1.2.3", "2026-08-13T10:00:00Z")
+	setBuildInfo(t, "abc1234", "abc1234def5678", "v1.2.3", "2026-08-13T10:00:00Z")
 
 	out := runDoctorString(t, doctorPaths(t.TempDir()))
 
@@ -264,7 +264,7 @@ func TestDoctorReportsBuildMetadata(t *testing.T) {
 		"build:",
 		"version      abc1234",
 		"commit       abc1234def5678",
-		"tag          belt/v1.2.3",
+		"tag          v1.2.3",
 		"build time   2026-08-13T10:00:00Z",
 	} {
 		if !strings.Contains(out, want) {

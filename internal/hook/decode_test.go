@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/ledger"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/ledger"
 )
 
 // archived captures what a runner would post to the events service.

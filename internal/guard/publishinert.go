@@ -13,7 +13,7 @@ import (
 // one vouches for itself only once the walk is done and a call's files are
 // read (lineStep.vouch), since a git push asks git where it goes. The hooks
 // a repo installs are trusted like the programs its config names
-// (docs/adr/0015): they are the repo's own, set up before the line.
+// (docs/adr/0004): they are the repo's own, set up before the line.
 
 // gitInertSubs are the git subcommands that write no work tree file, each
 // with a check of its own words (nil for none): add, status and diff write

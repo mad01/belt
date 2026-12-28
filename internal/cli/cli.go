@@ -16,14 +16,14 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/mad01/belt/v3"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/hint"
+	"github.com/mad01/belt/v3/internal/hook"
+	"github.com/mad01/belt/v3/internal/ledger"
 	"github.com/mad01/thismoon/buildinfo"
 	"github.com/mad01/thismoon/kit/agentdoc/agentcli"
-	belt "github.com/mad01/thismoon/tools/belt"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
-	"github.com/mad01/thismoon/tools/belt/internal/hook"
-	"github.com/mad01/thismoon/tools/belt/internal/ledger"
 )
 
 // Execute runs the root command. A watcher that delivered items exits with
@@ -234,7 +234,7 @@ tool_input) holding another JSON type. The session and agent fields never
 deny. See belt docs.
 
 When no guard denies, an enabled allow may write permissionDecision allow
-instead (allows.<id>.enabled, off by default; docs/adr/0032). git-c-read
+instead (allows.<id>.enabled, off by default; docs/adr/0006). git-c-read
 answers a Bash call made only of read-only git -C <dir> <subcommand>
 commands in a repo whose work tree and git directory sit inside the
 session's work tree or an allows.git-c-read.roots entry.
@@ -273,7 +273,7 @@ func checkCmd(paths pathsFunc) *cobra.Command {
 			"  belt check write --file ~/code/src/github.com/mad01/thismoon/README.md --content \"some text\"\n" +
 			"  belt check external-text --tool mcp__gh_com__create_pull_request" +
 			" --input '{\"owner\":\"o\",\"repo\":\"r\",\"title\":\"t\",\"body\":\"text\"}'\n" +
-			"  belt check read --file ~/code/src/github.com/mad01/thismoon/tools/belt/docs/hooks.md" +
+			"  belt check read --file ~/code/src/github.com/mad01/belt/docs/hooks.md" +
 			" --transcript /dev/null\n\n" +
 			"A read is checked as a whole-file Read. Without --transcript the read guard\n" +
 			"cannot tell whether the session edited the file, so it allows.",

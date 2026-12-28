@@ -10,17 +10,17 @@ import (
 // Allow configures one allow: a PreToolUse check that may answer allow for
 // one narrow call shape, run only after every guard passed cleanly. Unlike
 // a guard or a hint, an allow is off until a config sets enabled
-// (docs/adr/0032).
+// (docs/adr/0006).
 //
 // Like the ledger and watch values, the roots are resolved, never rejected
-// (docs/adr/0024, docs/adr/0032): an unusable root is dropped and
+// (docs/adr/0005, docs/adr/0006): an unusable root is dropped and
 // Adjustments names it for `belt doctor`.
 type Allow struct {
 	Enabled bool `toml:"enabled" yaml:"enabled"`
 	// Roots names the directories the allow may approve a call in, beside
 	// the session's own repo. It is purpose-named under the allow's key and
 	// read by that allow alone, so editing it cannot reach a guard
-	// (docs/adr/0013).
+	// (docs/adr/0003).
 	Roots []string `toml:"roots"   yaml:"roots,omitempty"`
 }
 

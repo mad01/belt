@@ -8,8 +8,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 func runConfigDocString(t *testing.T, p config.Paths) string {
@@ -147,7 +147,7 @@ internal_names:
 }
 
 // TestConfigReportsDisabledClaudeSettings pins the claude_settings gate in
-// the rendered doc (docs/adr/0010): a disabled read is stated in the header
+// the rendered doc (thismoon ADR-0010): a disabled read is stated in the header
 // and the deny list stays empty.
 func TestConfigReportsDisabledClaudeSettings(t *testing.T) {
 	dir := t.TempDir()

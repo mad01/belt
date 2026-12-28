@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/firstlaunchtest"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // writeHintScript drops an executable /bin/sh script into dir. Scripts are

@@ -27,7 +27,7 @@ type AgentTypeTags struct {
 // prefix (MatchAgentType), any other key exactly. The SubagentStart payload
 // names the agent type and no model, so the map restates a fact the
 // definition already holds; belt never infers one. Like every ledger value
-// it is resolved, never rejected (docs/adr/0024). Any shape decodes, a
+// it is resolved, never rejected (docs/adr/0005). Any shape decodes, a
 // malformed entry or value is dropped, and Adjustments names each drop for
 // doctor to warn about. A typo here must not fail the file, because a
 // config error denies every guarded tool call.

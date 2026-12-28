@@ -3,14 +3,14 @@ package guard
 import (
 	"fmt"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // An allow is belt's fourth concept: a PreToolUse check that may answer
 // allow for one narrow call shape, or stay silent and leave the call to
 // Claude Code's own permission check. It has no denial path, and the hook
 // runs it only after RunClean reported a clean pass, so a deny always wins
-// (docs/adr/0032).
+// (docs/adr/0006).
 
 // Approval is a tool call an allow answers allow for: which allow and why.
 type Approval struct {

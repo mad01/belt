@@ -3,9 +3,9 @@
 How each guard, hint and ledger entry works: what invokes it, the decision
 sequence it runs, why it exists, and how it fails. The keys behind them are in
 [config.md](../config.md); this page covers behavior and wiring. For the
-reasoning behind the guard/hint split itself, see `docs/adr/0008` in the repo
-root. `docs/adr/0024` adds the ledger as the third concept and records why
-the watcher is the one command that exits 2. `docs/adr/0032` adds the allow
+reasoning behind the guard/hint split itself, see `docs/adr/0001` in the repo
+root. `docs/adr/0005` adds the ledger as the third concept and records why
+the watcher is the one command that exits 2. `docs/adr/0006` adds the allow
 as the fourth, and records why it is off by default.
 
 ## The execution model
@@ -63,14 +63,14 @@ shape has consequences worth knowing before reading about any single hook:
   that starts with `belt[` (in any case, after any leading runes that are
   not visible ASCII, and after any line break, `\r`, U+2028 and the like
   included) gets `> ` in front, so text a repo or checkout controls cannot
-  pass for another hint (docs/adr/0012).
+  pass for another hint (docs/adr/0002).
 
 ## Wiring belt into Claude Code
 
 belt registers nothing itself. There is no `belt install`. The consuming
 config repo owns the hook entries in `~/.claude/settings.json`, because which
 matchers to use (and whether to wire belt up at all) is a machine decision.
-It is not a property of the binary (`docs/adr/0006` in the repo root). A
+It is not a property of the binary ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)). A
 complete hooks block looks like this:
 
 ```json
@@ -170,10 +170,11 @@ complete hooks block looks like this:
 The `belt watch` entries do nothing until `watch.enabled` is set in the belt
 config; the rest of the lifecycle block is safe to wire everywhere.
 
-A worked version of this block lives in
-`examples/dotfiles/recipes/agent-config/settings.json` at the repo root, the
-settings template agent-sync applies. The belt config it pairs with is in
-`examples/dotfiles/recipes/claude-hooks/`.
+A worked version of this block is thismoon's
+[`agent-config/settings.json`](https://github.com/mad01/thismoon/blob/main/examples/dotfiles/recipes/agent-config/settings.json),
+the settings template agent-sync applies. The belt config it pairs with is in
+[`claude-hooks/`](https://github.com/mad01/thismoon/tree/main/examples/dotfiles/recipes/claude-hooks)
+there.
 
 The event-to-subcommand mapping is fixed:
 
@@ -247,7 +248,7 @@ The wiring rules that are easy to get wrong:
   returns a `belt[payload]:` deny naming the field. It also leaves a `warn`
   event tagged `decode_error`. A guard that cannot see the call would
   otherwise allow it. A mistyped session or agent field never denies
-  (`docs/adr/0042`). `belt hint` stays silent on such a payload and leaves the same event.
+  (`docs/adr/0009`). `belt hint` stays silent on such a payload and leaves the same event.
   The full rule, with every field it covers, is in the operating doc's
   failure modes (`belt docs`).
 - **The `external-text` matcher is yours to choose.** belt cannot know which
@@ -778,7 +779,7 @@ Blocks `git push` to `main` or `master` before it happens.
   or a trailing `/*` org wildcard, the same patterns `git_identity[].repos`
   takes. A machine class where direct pushes are fine (a personal machine,
   say) disables the guard in its rendered config instead. belt reads no
-  machine profile, from ralph or anywhere else (docs/adr/0010).
+  machine profile, from ralph or anywhere else ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md)).
 - **The exemption is for the repo the session is really on.** A push to a URL
   or a second remote name, a `--repo`, a `-c remote.origin.pushurl=` or
   `-c url.*.pushInsteadOf=`, or a `GIT_CONFIG*`/config-env override in front
@@ -1506,7 +1507,7 @@ then run the file" bypass.
   file that is not a regular one. A file past the limits above denies
   instead, and so does a regular script file belt fails to open or read,
   since belt cannot tell what it runs. Known holes are documented in the
-  component CLAUDE.md; the fix is adding `extra_patterns` (or a `re:`
+  root CLAUDE.md; the fix is adding `extra_patterns` (or a `re:`
   pattern), not a bigger parser.
 
 ### write-internal-names
@@ -1519,7 +1520,7 @@ into a public repo.
   (exact `host/owner/repo` or a `/*` org wildcard), or, for a rendering
   without that list, any repo with a `github.com` origin remote. Non-repo
   paths and unlisted repos are exempt; `belt doctor` says which of the two
-  modes is in effect (`docs/adr/0015` in the repo root).
+  modes is in effect (`docs/adr/0004` in the repo root).
 - **The blocked-name set is derived, not listed**. For every git repo under
   `internal_names.workspace_dirs`, the org segment, repo segment, and
   checkout directory basename each become a separate blocked name (never the
@@ -1909,7 +1910,7 @@ two events.
 - **Exemptions**: `allow_repos` by canonical identity, matched against the
   push remote, the gh target, or the MCP owner/repo. It is the same list
   shape as write-internal-names and a deliberate duplicate of it
-  (`docs/adr/0013` in the repo root: exemptions are enumerated per check,
+  (`docs/adr/0003` in the repo root: exemptions are enumerated per check,
   never shared or derived). `internal_names.allow_phrases` neutralizes a
   sanctioned compound before matching. `mode: soft` turns denials into warn
   events on the events service, the rollout setting while the derived name
@@ -2857,7 +2858,7 @@ the commands git does not run.
   - A file named as plain text passes, even when it holds changes:
     `sed -i 's/a/b/' notes.md`, `perl -pi -e 's/a/b/' a.go b.go`. An agent
     edits a file it names on purpose, and the Edit tool is there for the
-    same change with a diff (docs/adr/0033). A quoted glob (`'*.go'`) is a name.
+    same change with a diff (docs/adr/0007). A quoted glob (`'*.go'`) is a name.
     So is a variable the same command sets to a literal before the edit:
     `f=notes.md; sed -i 's/a/b/' "$f"` passes, as the shell runs
     `sed -i 's/a/b/' notes.md`.
@@ -3216,7 +3217,7 @@ the commands git does not run.
   every whole word. A `find -exec cp {} +` names its last match the
   destination, which belt reads as each match. A `sed -i` or `perl -i`
   that names each file as plain text, or through a variable the command
-  sets to a literal, passes over changed work (docs/adr/0033). One in text
+  sets to a literal, passes over changed work (docs/adr/0007). One in text
   the reader cannot follow is not read, and neither is a `-i` on the
   `#!` line of a perl program file. BSD sed's `sed -i .bak` over a
   glob keeps a backup and still denies, since GNU reads it as no backup.
@@ -3301,7 +3302,7 @@ and a ranged Read that would take the agent past a share of the file.
 - **The call fits the file.** `csl_ask` reads a file whole or skips it,
   and by default it reads 6000 lines in one call. For a longer file the
   call sets `max_lines` to the line count rounded up to a hundred. The
-  limits come from `kit/cslask`, the package csl's `csl_ask` uses, so the
+  limits come from thismoon's `kit/cslask`, the package csl's `csl_ask` uses, so the
   two cannot drift apart. No call may ask for more than 20000 lines. For a
   file past that, the reason hands over no `csl_ask` call. It states the
   line count, says `csl_ask` cannot answer from the file, and says to read
@@ -3309,7 +3310,7 @@ and a ranged Read that would take the agent past a share of the file.
 - **Passes a file the `csl_ask` call cannot answer from.** csl's walk
   keeps some files out of the index, name and all, so the call's `f:`
   query finds nothing. Those rules are csl's own. The directory names, the
-  `.cslignore` matcher and the 2 MiB size limit come from `kit/cslignore`,
+  `.cslignore` matcher and the 2 MiB size limit come from thismoon's `kit/cslignore`,
   the package csl's walk uses, so the two cannot drift apart. A file passes
   when a directory on its path is `node_modules`, `vendor`, `__pycache__`,
   `build`, `dist`, `target`, a hidden directory, or a symlink. It passes
@@ -3509,7 +3510,7 @@ two checks whose subject is that workflow: `git-push-main` (push allowed)
 and the `commit-policy` hint (advice silenced). It deliberately reaches
 nothing else. A shared list gets edited for the cheap reason (quiet a
 nudge) and must not silently grant the expensive one (disarm the
-internal-name firewall or identity enforcement). See docs/adr/0013 for the
+internal-name firewall or identity enforcement). See docs/adr/0003 for the
 reversibility criterion behind that line.
 
 Both resolve the repo from its **origin remote**, never its filesystem path,
@@ -3534,7 +3535,7 @@ Code's own permission check as before.
 Per the Claude Code hooks documentation, a hook allow skips the permission
 prompt and does not override a settings deny or ask rule. Whether it also
 skips the auto-mode classifier is not documented and not verified;
-docs/adr/0032 says how to check.
+docs/adr/0006 says how to check.
 
 Every allow is off until `allows.<id>.enabled: true`, the opposite of
 guards and hints: a missing config must never approve a call. `belt doctor`
@@ -3766,7 +3767,8 @@ Injects the shared agent-memory index when a session opens.
   triggers sometimes. A SessionStart hook triggers always.
 - **Setup**: the store is a git clone you create yourself; belt only reads
   it. A worked recipe — clone item, index format, and a fact-file template —
-  is in `examples/dotfiles/recipes/agent-memory/` at the repo root.
+  is thismoon's
+  [`agent-memory/`](https://github.com/mad01/thismoon/tree/main/examples/dotfiles/recipes/agent-memory).
 
 ### moondb-inflight (session-start)
 
@@ -3961,7 +3963,7 @@ origin/main` drops the local default branch back onto the remote.
   sits on main while every commit runs inside `cd ~/.worktrees/<repo>/<slug>
   && git commit`, on the worktree's own branch. The repo's canonical origin
   identity must also be on neither the shared `direct_main_repos` list (this
-  hint is one of its two readers, docs/adr/0013) nor
+  hint is one of its two readers, docs/adr/0003) nor
   `hints.commit-policy.exclude_repos`.
 - **Only a commit that landed**: the advice names a commit, so the
   repo's newest HEAD reflog entry (`git reflog -1`, bounded at one
@@ -3991,7 +3993,7 @@ origin/main` drops the local default branch back onto the remote.
   dates the commit in the past, because the reflog entry carries that
   date. In each case the push guard still stops the push.
 - **Repo-local overlay**: a `.belt.yaml` at the repo root lets the repo
-  version its own policy (docs/adr/0012). `hints.commit-policy.exclude`
+  version its own policy (docs/adr/0002). `hints.commit-policy.exclude`
   opts the repo out or back in over the machine's lists, and
   `protected_branches` replaces the default `main`/`master` set (exact
   names or trailing-`*` prefixes like `release/*`). A replacement set that
@@ -4033,7 +4035,7 @@ unpushed.
   and in sessions without a session id. No id means the once-per-session
   cap cannot hold, and advice on every commit is worse than none.
 - **Repo-local overlay**: the same `.belt.yaml` mechanics as commit-policy
-  (docs/adr/0012). `message` declares the policy and is required for the
+  (docs/adr/0002). `message` declares the policy and is required for the
   hint to speak at all, folded onto one line and capped as for
   commit-policy, and the repo name it prints is folded the same way;
   `exclude` opts the repo out or back in over the
@@ -4190,7 +4192,7 @@ text for that event; the brief comes from the consuming repo's config.
 Install the new binary before the config that uses it. A belt built before
 subagent-start existed rejects `event: subagent-start` as an unknown event,
 and that config error makes it deny every guarded tool call on the machine.
-So the thismoon binary must be built and installed (a `ralph up` on the
+So the new belt binary must be built and installed (a `ralph up` on the
 fleet) before any machine config names the new event.
 
 `agent_types` needs the same order for a different reason. A belt built
@@ -4208,7 +4210,7 @@ fleet runs the new belt.
 `belt record <event>` turns Claude Code lifecycle events into entries on the
 events service, so a session and the subagents it spawns leave one
 timeline. It is the third concept beside guards and hints: an entry
-never reaches the model and never steers the session (`docs/adr/0024`).
+never reaches the model and never steers the session (`docs/adr/0005`).
 
 - **Events.** `subagent-start`, `subagent-stop`, `task-completed`,
   `teammate-idle`, `permission-denied`, `notification`, `pre-compact`,
@@ -4258,7 +4260,7 @@ never reaches the model and never steers the session (`docs/adr/0024`).
   record.
 - **Where `worktree` comes from.** It is git's toplevel for the payload's
   working directory, never the directory itself, so a hook that fires in
-  `tools/belt` of a loom worktree still names the worktree root. The main
+  a subfolder of a loom worktree still names the worktree root. The main
   checkout gets no `worktree` tag, only `canonical`. The payload's working
   directory belongs to the session that fired the hook. For a spawn that can
   be the parent's, so on subagent-start the tag says where the spawn
@@ -4336,7 +4338,7 @@ events service. It is opt-in: nothing happens until `watch.enabled: true`.
   cursor is a cache file beside the hints' seen files; there is no store
   and no port. Acknowledgement, retry or
   routing would be queue semantics, which the platform deliberately does not
-  have (`docs/adr/0014`).
+  have ([thismoon ADR-0014](https://github.com/mad01/thismoon/blob/main/docs/adr/0014-loom-skill-only-worktree-coordination.md)).
 
 ## How belt resolves repos
 
@@ -4374,7 +4376,8 @@ cannot afford discovery:
 The one place belt does walk is derivation time, not hook time. The
 blocked-name set behind `write-internal-names` comes from scanning
 `internal_names.workspace_dirs` with the shared
-[`kit/repofind`](../../../kit/repofind/README.md) package. It is the same
+[`kit/repofind`](https://github.com/mad01/thismoon/blob/main/kit/repofind/README.md)
+package from thismoon. It is the same
 walker and the same org/repo/dirname derivation the suspenders pre-commit
 guard uses. That is what keeps the session layer and the git layer
 agreeing on what is blocked.

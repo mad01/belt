@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/cslindex"
 	"github.com/mad01/thismoon/kit/gitloc"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
 )
 
 // MainCheckoutID identifies the guard that keeps a repo's main checkout
@@ -24,7 +24,7 @@ const MainCheckoutID = "main-checkout"
 // (changesCheckout). Read-only git, `git worktree add` and a fast-forward
 // pull of the default branch (pullSyncs) still run there, so sync keeps
 // working. A linked worktree is never judged. One id on two events
-// (docs/adr/0008).
+// (docs/adr/0001).
 //
 // The rule is a working habit, not lost work: in hint mode (the default) the
 // call goes through and the reason reaches the model as advice; in deny mode

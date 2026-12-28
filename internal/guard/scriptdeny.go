@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // ScriptDenyListID identifies the deep deny inspection guard: it applies the

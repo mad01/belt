@@ -17,7 +17,7 @@ import (
 // from the folder the tool runs it in, so the rm, find and language deletes
 // in it take the same ladder as the command's own. The targets a target
 // runs first are read too. A body from a build file git holds committed is
-// trusted (discardJudge.unknown, docs/adr/0034).
+// trusted (discardJudge.unknown, docs/adr/0008).
 
 // buildBody is one body a build target runs: what runs it, for a denial;
 // its shell text; the folder it runs in; and the file it is written in, for

@@ -4,8 +4,8 @@
  * (`~/.pi/agent`, moved by `PI_CODING_AGENT_DIR`), beside the other
  * machine-local files pi reads. Every key is optional and adds to or
  * overrides the defaults below: the server lists only grow, while an
- * `mcpPrefixes` entry can remap a default prefix. The defaults name this
- * repo's own MCP servers and github.com and nothing else; a machine-specific
+ * `mcpPrefixes` entry can remap a default prefix. The defaults name
+ * thismoon's MCP servers and github.com and nothing else; a machine-specific
  * server or sandbox comes from the consuming repo's rendering of the file.
  *
  * A missing file means the defaults. A file that is present and cannot be

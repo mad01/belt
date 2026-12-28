@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/gitloc"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // GitDiscardID identifies the guard against discarding uncommitted work.

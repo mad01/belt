@@ -2,7 +2,7 @@
 // after it ran and either says nothing (nil) or returns text the model reads
 // alongside the tool result. Hints never block: there is no denial path in
 // the interface, so an over-eager hint costs context and nothing else. Guards
-// (internal/guard) are the blocking half of belt; see docs/adr/0008.
+// (internal/guard) are the blocking half of belt; see docs/adr/0001.
 package hint
 
 import (
@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // Event names match `belt hint <event>` and the hook matcher they are
@@ -27,7 +27,7 @@ import (
 // source for what a legal custom-hint event is. subagent-stop runs on
 // SubagentStop, when a subagent ends its turn; any advice there keeps the
 // subagent running for one more turn, which is what subagent-silent is for
-// (docs/adr/0008). No custom hint runs on it.
+// (docs/adr/0001). No custom hint runs on it.
 const (
 	EventBash          = "bash"                        // matcher: Bash
 	EventRead          = "read"                        // matcher: Read|mcp__csl__csl_read
@@ -35,7 +35,7 @@ const (
 	EventSubagentStart = config.HintEventSubagentStart // hook: SubagentStart
 	EventSubagentStop  = "subagent-stop"               // hook: SubagentStop
 	// matcher: the MCP tools that write human-read text off this machine.
-	// Which tools those are is consuming-repo wiring (docs/adr/0006); belt
+	// Which tools those are is consuming-repo wiring (thismoon ADR-0006); belt
 	// only drops the read-only calls a broad matcher would sweep in.
 	EventExternalText = "external-text"
 )
@@ -125,7 +125,7 @@ func All(cfg config.Config) []Hint {
 		NewMoondbInflight(cfg),
 		NewHumanizer(cfg),
 		// One id on two events: MCP publishing calls and gh publishing
-		// commands (docs/adr/0008).
+		// commands (docs/adr/0001).
 		NewEmDash(cfg, EventExternalText),
 		NewEmDash(cfg, EventBash),
 		NewPreferCSL(cfg),
@@ -197,7 +197,7 @@ func Render(advice []Advice) string {
 // skipped. Agents read such a line as a directive from the user's own
 // tooling, and a hint's text can carry what a repo or checkout controls (a
 // file name, a repo's message, a custom hint's output), so that text must
-// not start one (docs/adr/0012). The quoted line keeps every byte, so the
+// not start one (docs/adr/0002). The quoted line keeps every byte, so the
 // reader still sees what the text said. Text with no such line, which is
 // every hint's own wording, comes back as it was.
 func quoteHintLines(text string) string {

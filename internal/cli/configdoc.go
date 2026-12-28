@@ -12,9 +12,9 @@ import (
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/hint"
 )
 
 // configReference documents every setting belt reads from its own config
@@ -26,7 +26,7 @@ const configReference = `# ~/.config/belt/config.yaml: every key optional; guard
 # Absent and invalid differ: no file means these defaults, while a file that
 # fails to parse or validate makes every belt hook call deny until it is fixed.
 
-# There is no machine-profile concept in this file (docs/adr/0010): the
+# There is no machine-profile concept in this file (thismoon ADR-0010): the
 # provisioning layer renders a per-machine-class config, so a guard or rule
 # that should exist only on some machines simply isn't present in the
 # others' files. git-push-main, for example, ships enabled everywhere and
@@ -35,7 +35,7 @@ const configReference = `# ~/.config/belt/config.yaml: every key optional; guard
 # The one shared repo list, named for the workflow fact it states: these
 # repos' workflow is direct-to-main. Read by exactly git-push-main (push
 # allowed) and the commit-policy hint (advice silenced), nothing else, so
-# editing it can't disarm an unrelated guard (docs/adr/0013).
+# editing it can't disarm an unrelated guard (docs/adr/0003).
 direct_main_repos:
   - github.com/you/dotfiles
 
@@ -46,7 +46,7 @@ direct_main_repos:
 # host/owner/repo or a trailing /* org wildcard; a listed org can still
 # carve out private repos with each guard's allow_repos. Leaving the key
 # out entirely keeps the older rule, every github.com repo is public-bound
-# (docs/adr/0015).
+# (docs/adr/0004).
 public_repos:
   - github.com/you/your-open-source-tool
   - github.com/you/your-public-site
@@ -212,7 +212,7 @@ watch:
 
 # Allows answer allow at PreToolUse, so a call runs without a permission
 # prompt, and only once every guard passed with no denial and no warning:
-# a deny always wins. Each is off until enabled is set (docs/adr/0032).
+# a deny always wins. Each is off until enabled is set (docs/adr/0006).
 # git-c-read answers a Bash call made only of read-only git -C <dir>
 # <subcommand> commands (status, log, diff, show, rev-parse, ls-files, and
 # the listing forms of branch, remote and worktree) with no shell syntax

@@ -9,13 +9,13 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cslindex"
+	"github.com/mad01/belt/v3/internal/cslindex"
 )
 
 // This file finds the repo `git -C <dir>` would read, without running git:
 // asking git would run code the repo's config names. It follows git's own
 // discovery (setup.c) and gives no answer where git might read a git
-// directory or a config the allow cannot vouch for (docs/adr/0032).
+// directory or a config the allow cannot vouch for (docs/adr/0006).
 
 // gitRepo is the repo git discovers from a directory: the top of its work
 // tree and every git directory git reads for it.
@@ -46,7 +46,7 @@ func (r gitRepo) commonDir() string {
 // tree, which is a root, that leaves the session's repository and its
 // linked worktrees. A nested tree with a .git directory of its own, such as
 // an unpacked archive, carries config and hooks its author wrote
-// (docs/adr/0032).
+// (docs/adr/0006).
 func (r gitRepo) nestedInForeign(roots []string) bool {
 	root, ok := nearestRoot(r.top, roots)
 	if !ok {
@@ -402,7 +402,7 @@ func riskyConfigEntry(section, key, value string) bool {
 // gitEnvRedirects are the variables that make git read a repo, index or
 // object store other than the one discovery finds. belt sees only its own
 // environment, which the session's shell inherits; a shell rc file can
-// still set them out of belt's sight (docs/adr/0032).
+// still set them out of belt's sight (docs/adr/0006).
 var gitEnvRedirects = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
 }

@@ -19,12 +19,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
+	"github.com/mad01/belt/v3/internal/hint"
+	"github.com/mad01/belt/v3/internal/ledger"
 	"github.com/mad01/thismoon/kit/gitloc"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
-	"github.com/mad01/thismoon/tools/belt/internal/hint"
-	"github.com/mad01/thismoon/tools/belt/internal/ledger"
 )
 
 // payload is the subset of the hook payload belt reads. ToolName, ToolInput,
@@ -49,7 +49,7 @@ type payload struct {
 	// subagent's own transcript, and whether a stop hook already kept it
 	// running. The subagent-stop hint and the ledger read both, so they sit
 	// here rather than in recordPayload, and decode leniently
-	// (docs/adr/0042).
+	// (docs/adr/0009).
 	AgentTranscriptPath lenientString `json:"agent_transcript_path"`
 	StopHookActive      lenientBool   `json:"stop_hook_active"`
 }
@@ -57,7 +57,7 @@ type payload struct {
 // lenientString is a payload field that keeps a JSON string and ignores any
 // other JSON value, leaving the field empty instead of failing the whole
 // payload decode. Every field payload gains for something other than a
-// guard decision decodes this way (docs/adr/0042).
+// guard decision decodes this way (docs/adr/0009).
 type lenientString string
 
 // UnmarshalJSON keeps a string value and drops anything else. It never
@@ -86,7 +86,7 @@ func (b *lenientBool) UnmarshalJSON(raw []byte) error {
 
 // recordPayload is what the ledger reads from a lifecycle event: the shared
 // fields plus the ones only lifecycle events carry. They live here rather
-// than in payload, out of the guard decode's reach (docs/adr/0042). Each
+// than in payload, out of the guard decode's reach (docs/adr/0009). Each
 // is set only by the events that carry it: SubagentStop the last assistant
 // message (its transcript and stop_hook_active ride payload),
 // TaskCompleted the task fields, TaskCompleted and
@@ -184,7 +184,7 @@ type runner struct {
 // belt[payload]. A config belt cannot read denies with belt[config]: every
 // guard's rules live in that file, so continuing would run
 // write-internal-names with no names and the commit guards with no rules
-// (docs/adr/0010). Both denies are loud on purpose: a wedged session with
+// (thismoon ADR-0010). Both denies are loud on purpose: a wedged session with
 // a clear reason beats a session that quietly stopped being guarded.
 func Run(event string, load Load, r io.Reader, w io.Writer) {
 	runner{load: load, emit: notify.EmitSync}.guards(event, r, w)
@@ -228,7 +228,7 @@ func (rn runner) guards(event string, r io.Reader, w io.Writer) {
 		}
 		// The allows run only here, once every guard passed cleanly and none
 		// gave advice. A deny always wins, and an approval posts no event
-		// (docs/adr/0032).
+		// (docs/adr/0006).
 		if !clean {
 			return
 		}
@@ -342,7 +342,7 @@ func configDenial(err error) *guard.Denial {
 // invoked belt or Claude Code drops the output (see hintAdviceByEvent).
 //
 // A payload belt cannot read (see decodePayload) runs no hint and writes
-// nothing: a hint has no denial path (docs/adr/0008), and the tool call it
+// nothing: a hint has no denial path (docs/adr/0001), and the tool call it
 // would advise on has already run. It leaves a warn event naming the decode
 // error instead, so the silence is visible on the timeline.
 //
@@ -430,7 +430,7 @@ func (rn runner) recoverHint(event string) {
 
 // RunRecord reads a lifecycle hook payload from r and records the event to
 // the events ledger. It takes no writer, so the record path prints nothing
-// and fails nothing (docs/adr/0024). The config decides only whether and
+// and fails nothing (docs/adr/0005). The config decides only whether and
 // where entries post (ledger.enabled, ledger.source) and which model and
 // effort a subagent-start entry carries (ledger.agent_types); a broken
 // config file records with the defaults. A missing or unreadable payload
@@ -490,7 +490,7 @@ const configTag = "config"
 // nothing, exits 0" hold for bugs too: an escaped panic exits 2 with a
 // stack trace on stderr, which blocks TaskCompleted, TeammateIdle,
 // PreCompact and SubagentStop and hands the trace to the model
-// (docs/adr/0024). The panic report follows the ledger settings once the
+// (docs/adr/0005). The panic report follows the ledger settings once the
 // config has loaded, so a disabled ledger posts nothing at all; before that
 // it uses the defaults.
 func (rc recorder) run(event string, r io.Reader) {
@@ -709,7 +709,7 @@ func toInput(event string, p payload) guard.Input {
 	case guard.EventRead:
 		// offset and limit are JSON numbers; any non-null one names a range,
 		// the rule the read hint follows (readHintInput). large-read reads
-		// their values from ToolInput (docs/adr/0042).
+		// their values from ToolInput (docs/adr/0009).
 		in.FilePath = str("file_path")
 		in.Ranged = p.ToolInput["offset"] != nil || p.ToolInput["limit"] != nil
 		in.TranscriptPath = string(p.TranscriptPath)

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
 // LintPolicyID identifies the lint-policy hint.
@@ -14,7 +14,7 @@ const LintPolicyID = "lint-policy"
 // LintPolicy relays a repo's own lint/format policy right after a `git
 // commit` there. The hint carries no language table and runs no linter: a
 // repo opts in by declaring a hints.lint-policy.message line in its root
-// .belt.yaml (docs/adr/0012), and that message is the whole advice — the
+// .belt.yaml (docs/adr/0002), and that message is the whole advice — the
 // repo knows its toolchain, belt only knows the moment. Repos without a
 // declared message stay silent, so the hint never speaks without a policy
 // behind it.
@@ -62,13 +62,13 @@ func (h *LintPolicy) Check(in Input) *Advice {
 	for _, dir := range guard.GitCommitDirs(in.Command, in.Cwd) {
 		if dir == "" {
 			// A directory only a shell can name: stay quiet, as
-			// commit-policy does (docs/adr/0058).
+			// commit-policy does (docs/adr/0010).
 			continue
 		}
 		overlay, err := loadRepoOverlay(h.resolveRoot(dir))
 		if err != nil {
 			// A broken repo file draws one line on every commit there
-			// until it is fixed (docs/adr/0012).
+			// until it is fixed (docs/adr/0002).
 			return &Advice{Hint: LintPolicyID, Text: fmt.Sprintf(
 				"could not evaluate this repo's lint policy: %s — fix or remove the file.",
 				oneLine(err.Error()))}

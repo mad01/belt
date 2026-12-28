@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // gitConfigClone is the config git writes for a clone on macOS. Every repo

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 const DirectDenyListID = "direct-deny-list"

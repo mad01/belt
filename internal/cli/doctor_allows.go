@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
-	"github.com/mad01/thismoon/tools/belt/internal/guard"
+	"github.com/mad01/belt/v3/internal/config"
+	"github.com/mad01/belt/v3/internal/guard"
 )
 
-// printAllows renders the allows section (docs/adr/0032) and returns its
+// printAllows renders the allows section (docs/adr/0006) and returns its
 // warnings: every roots entry an allow ignores, a root that sits inside a
 // git work tree, and an allows key no registered allow answers to. A
 // typo'd key leaves its allow off, the safe direction, but the operator

@@ -15,10 +15,10 @@ is the common case. Each invocation inspects exactly one event and exits.
 for up to its max wait and exits 2 to wake an idle session. belt keeps no
 daemon, registers no hooks itself, and ships no config of its own; hook
 registration and the config overlay live in the consuming repo's companion
-recipe (docs/adr/0006).
+recipe ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
-The four concepts are asymmetric by design (docs/adr/0008,
-docs/adr/0024, docs/adr/0032). A guard can return `permissionDecision: deny`
+The four concepts are asymmetric by design (docs/adr/0001,
+docs/adr/0005, docs/adr/0006). A guard can return `permissionDecision: deny`
 and stop a tool call. An allow can return an approval, which becomes
 `permissionDecision: allow`, but only after every guard passed cleanly, and
 it has no denial path. The `Hint` interface has no denial path at all, and
@@ -117,7 +117,7 @@ a warn event tagged `decode_error`.
 Both paths carry who made the call: the session id on every real call, and
 the agent id and type inside a subagent. They reach custom guards and custom
 hints on stdin and tag every deny and hint event. The session and agent
-fields decode leniently (docs/adr/0042).
+fields decode leniently (docs/adr/0009).
 
 The record path: `belt record <event>` decodes the lifecycle payload. Its
 lifecycle-only fields sit in a separate struct, out of the guard decode's
@@ -160,13 +160,13 @@ include that is missing or broken, is an error `config.Load()` returns and
 every hook denies on:
 
 - `~/.config/belt/config.yaml`: per-guard toggles, exclude paths, extra patterns, `claude_settings`, guard rules, the `internal_names` section, the two purpose-named repo lists `direct_main_repos` and `public_repos`, and the `allows` section with its per-allow `roots` (legacy `config.toml` read when the YAML file is absent)
-- the shared names files `internal_names.include` lists (`~`-expanded paths belt's own config names, docs/adr/0016): `blocked_words`, `allowlist`, and `allow_phrases` only, decoded strictly so a stray key is an error. The lists are appended to the section's own, and a listed file that is missing denies exactly like a broken config.yaml
+- the shared names files `internal_names.include` lists (`~`-expanded paths belt's own config names, [thismoon ADR-0016](https://github.com/mad01/thismoon/blob/main/docs/adr/0016-internal-names-one-source.md)): `blocked_words`, `allowlist`, and `allow_phrases` only, decoded strictly so a stray key is an error. The lists are appended to the section's own, and a listed file that is missing denies exactly like a broken config.yaml
 - `~/.claude/settings.json` + `settings.local.json`: the `permissions.deny` Bash entries for direct-deny-list and script-deny-list, read live on every invocation, and the `hooks.PostToolUse` entries, which only `belt doctor` reads to check the `belt hint read` matcher. `claude_settings.enabled: false` turns both reads off
 - the auto memory sources, read only by the agent-memory hint under `--agent claude-code` and by `belt doctor`. They are `~/.claude/settings.json`, the session directory's `.claude/settings.json`, the project local `.claude/settings.local.json` and the managed settings files. The local file sits at the main checkout root, with the session directory's own below it. `config.ClaudeSources` lists them apart from the deny-list files above, because `~/.claude/settings.local.json` is not one of them outside a home-directory session. The same gate turns them off
 
 No other tool's config is read. Neither the suspenders config nor the
 ralph machine config is a fallback for anything, and belt has no
-machine-profile concept (docs/adr/0010). The provisioning layer renders one
+machine-profile concept ([thismoon ADR-0010](https://github.com/mad01/thismoon/blob/main/docs/adr/0010-standalone-guard-tool-configs.md)). The provisioning layer renders one
 belt config per machine class.
 
 The hints also read the world they advise about: the csl shard listing in
@@ -178,7 +178,7 @@ They read the session transcript file named in the payload
 (humanizer-check) and the git repo a commit ran in. From that repo they read
 the branch, origin remote, and an optional repo-root `.belt.yaml` overlay,
 via git execs (commit-policy; overlay is hints-only and never denies,
-docs/adr/0012). They also read the local moondb serve API on `MOONDB_PORT`
+docs/adr/0002). They also read the local moondb serve API on `MOONDB_PORT`
 with a 400 ms budget (moondb-inflight), which then runs one `git status`
 over the paths moondb names. A custom hint execs the command
 its `custom_hints` entry names, with the same 400 ms default budget
@@ -212,7 +212,7 @@ overrides, moondb reachability, and the blocked-name set). The CLI also has `bel
 (config locations + the settings in effect; the annotated setting reference
 is in its `--help`). The remaining two are `belt docs` (the embedded operating
 doc) and `belt version [-o json]` (bare version token, or the four-key build
-metadata object shared across the repo's components).
+metadata object belt shares with the thismoon tools).
 
 Hook contract: event payload on stdin, decision or advice on stdout
 (nothing at all for record), exit 0 in every case but one. `belt watch`

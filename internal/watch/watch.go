@@ -6,7 +6,7 @@
 // a system reminder and wakes it with.
 //
 // There is no store and no port: the events service is the inbox and the
-// cursor is a cache file (docs/adr/0024). Delivery is at most once, because
+// cursor is a cache file (docs/adr/0005). Delivery is at most once, because
 // the cursor moves before the wake, and every failure ends as a watcher
 // that wakes nobody.
 package watch
@@ -24,7 +24,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/mad01/thismoon/tools/belt/internal/cache"
+	"github.com/mad01/belt/v3/internal/cache"
 )
 
 // Tag keys an inbox item carries: to addresses it to a session id, from

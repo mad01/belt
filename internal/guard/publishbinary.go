@@ -64,7 +64,7 @@ type binaryFormat struct {
 // whose central directory reads, an ELF, Mach-O (thin or fat) or PE
 // executable, and a PNG, JPEG or GIF image. xz and zstd have no standard
 // library reader, so their stream headers are checked by hand (xzStream,
-// zstdStream). Any other file is scanned as its bytes (docs/adr/0015).
+// zstdStream). Any other file is scanned as its bytes (docs/adr/0004).
 var binaryFormats = []binaryFormat{
 	{"\x1f\x8b", gzipStream},
 	{"BZh", bzip2Stream},

@@ -8,9 +8,9 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/mad01/belt/v3/internal/cache"
+	"github.com/mad01/belt/v3/internal/watch"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/cache"
-	"github.com/mad01/thismoon/tools/belt/internal/watch"
 )
 
 // RunWatch reads a Stop or SessionStart payload from r and waits for items
@@ -21,7 +21,7 @@ import (
 // (the default), a config belt cannot read, a payload with no session id,
 // an events service that never answers, or a max wait with no items. The
 // watcher is advisory plumbing, not a guard, so it fails open and quiet
-// (docs/adr/0024).
+// (docs/adr/0005).
 func RunWatch(ctx context.Context, load Load, r io.Reader, stderr io.Writer) bool {
 	cfg, err := load()
 	if err != nil || !cfg.Watch.Enabled {

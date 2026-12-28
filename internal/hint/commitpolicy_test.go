@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 func newCommitPolicyHint(branch, repo string, exclude []string) *CommitPolicy {
@@ -98,7 +98,7 @@ func TestCommitPolicy(t *testing.T) {
 }
 
 // TestCommitPolicyOverlay pins the repo-local .belt.yaml semantics
-// (docs/adr/0012): local overrides the machine lists in both directions,
+// (docs/adr/0002): local overrides the machine lists in both directions,
 // protected_branches replaces the default set, message is appended, a
 // foreign file is a no-op, and a broken file degrades to advisory text.
 func TestCommitPolicyOverlay(t *testing.T) {
@@ -171,9 +171,9 @@ func TestCommitPolicyOverlay(t *testing.T) {
 }
 
 // TestCommitPolicyDirectMainRepos pins that the shared direct_main_repos
-// list silences the hint (its only hint-side reader, docs/adr/0013), and
+// list silences the hint (its only hint-side reader, docs/adr/0003), and
 // that a repo-file opt-in still wins over it (local overrides global,
-// docs/adr/0012).
+// docs/adr/0002).
 func TestCommitPolicyDirectMainRepos(t *testing.T) {
 	const dotfiles = "github.com/mad01/dotfiles"
 	newHint := func() *CommitPolicy {
@@ -198,7 +198,7 @@ func TestCommitPolicyDirectMainRepos(t *testing.T) {
 
 // TestCommitPolicyDirResolution pins which directory the resolvers see for
 // each commit, and that a directory only a shell can resolve keeps the hint
-// quiet rather than judging the session cwd (docs/adr/0058).
+// quiet rather than judging the session cwd (docs/adr/0010).
 func TestCommitPolicyDirResolution(t *testing.T) {
 	t.Setenv("HOME", "/Users/tester")
 	const worklog = "/Users/tester/code/worklog"

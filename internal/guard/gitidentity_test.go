@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/thismoon/kit/notify"
-	"github.com/mad01/thismoon/tools/belt/internal/config"
 )
 
 // newIdentityGuard builds the guard with injected resolvers and a warning
@@ -182,7 +182,7 @@ func TestGitIdentityFirstRuleWins(t *testing.T) {
 
 // TestGitIdentityDirResolution pins which directory the repo and email
 // resolvers see for each commit, and that a directory only a shell can
-// resolve makes the guard fail open without asking them (docs/adr/0058).
+// resolve makes the guard fail open without asking them (docs/adr/0010).
 func TestGitIdentityDirResolution(t *testing.T) {
 	t.Setenv("HOME", "/Users/tester")
 	cfg := config.Config{GitIdentity: []config.GitIdentity{{Email: "x@example.com", Mode: "hard"}}}

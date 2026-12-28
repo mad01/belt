@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mad01/thismoon/tools/belt/internal/config"
+	"github.com/mad01/belt/v3/internal/config"
 )
 
 // MemoryBudgetBytes bounds the whole block this hint injects, as the session
@@ -23,7 +23,7 @@ import (
 // advice into one string (Render), so other hints that fire with this one
 // (moondb-inflight, custom hints) share the cap, and when they are large the
 // combined output can still pass it. Past the budget the problem is store
-// hygiene (docs/adr/0008).
+// hygiene (docs/adr/0001).
 const MemoryBudgetBytes = 9000
 
 // workMemoryShare is the part of MemoryBudgetBytes held for the work store
