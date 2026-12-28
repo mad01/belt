@@ -3,7 +3,7 @@
 Moved from thismoon [ADR-0058](https://github.com/mad01/thismoon/blob/main/docs/adr/0058-belt-judges-git-where-it-runs.md) when belt left that repo.
 
 **Date:** 2026-12-08
-**Status:** Accepted, amended 2026-12-28
+**Status:** Accepted, amended twice on 2026-12-28
 
 **Scope:** `internal/guard`: the directory walk in `gitutil.go`
 (`gitCommandsAt`, `walkSegments`, `resolveDir`) and the guards that read
@@ -50,7 +50,8 @@ on 2026-10-02 (thismoon #182). Other alternatives were not recorded.
   could change it, is substituted first. For the two discard guards that is
   nothing before the use (amendment below).
 - A target only a shell can resolve leaves the directory unknown (`""`).
-  So does a `cd` that may not have run, and a `--git-dir`, `--work-tree`
+  So does a `cd` that may not have run (the two discard guards read one such
+  `cd` both ways, second amendment below), and a `--git-dir`, `--work-tree`
   or `GIT_DIR` that points git at another repository.
 - Nothing fills an unknown directory with a guess. The session cwd is not
   used, and `gitloc.Output` returns `""` for an empty directory without
@@ -107,3 +108,79 @@ denied for the copy.
 
 A command whose variable hid a script or a missing folder can now deny,
 since the guard reads what the written-out path would have shown it.
+
+## Second amendment (2026-12-28)
+
+A `cd` that may not have run left the directory unknown, so the discard
+guards denied `cd x; cp new.md notes.md`, though the shell can only be in two
+folders. Three reads are added. The aim for each is to pass a command only
+when the same command, with every write naming its real folder and path,
+passes already. The gaps at the end list where that does not hold.
+
+- **One `cd` that may have failed is judged both ways** (`passesBothWays`,
+  `cdFork`). When the usual reading denies, the guard reads the command as if
+  the `cd` ran, and again as if it failed and the shell was back in the
+  folder it came from at the end of the `cd`'s own `&&` list. Both readings
+  must pass. The walk that tracks the folder does both, so there is no second
+  tracker.
+- **Why only one, and only at the top level.** Two such `cd`s leave up to
+  four folders, and one in a loop, a group or a function may run any number
+  of times. A `pushd` and a second `cd` that may fail void the two readings,
+  and the usual denial then stands. So do a `cd` below the top level, one to a
+  target belt cannot read or from a folder it does not know, and text the
+  reader cannot follow.
+- **A step that may move the shell unseen voids them too** (`movesUnseen`).
+  The readings hold only while the shell can be in no third folder. Such a
+  step counts wherever it stands in the command, a subshell included:
+  - a function definition or an `alias`, and a write of zsh's tables of them;
+  - a command that runs text or a file in this shell: `.`, `source`, `eval`,
+    `trap`, `emulate`, `autoload`, `mapfile`, `readarray`, `${ cmd; }`;
+  - the shell option `autocd`, which makes a folder name a `cd`;
+  - a `cd`, `chdir`, `pushd` or `popd` the walk did not follow, as in zsh's
+    `repeat 1 cd x` and `if [[ 1 ]] cd x`, or `case x in (x) cd x;; esac`;
+  - a command name only the shell knows (`$X dir`), unless it holds a `/`.
+
+  An unknown program is no such step. It runs in a process of its own, and
+  counting it would void the readings for every `make` and `go test`.
+- **So does a step in front of the `cd` that may change what its target
+  names** (`keepsNames`). After `ln -s ~/repo l; cd l` the shell is in
+  `~/repo`, while the disk belt reads shows no `l`, and so nothing to lose.
+  The list of steps that keep every name is closed: an assignment to any
+  variable but `HOME`, an `export` of such, a plain `set`, `mkdir`, `touch`,
+  `chmod`, `rm`, `rmdir`, `test`, `true`, `false`, `pwd`, `date`, `sleep`,
+  `which`, `exit`, `return`, and commands that only read. Any other step in
+  front of the `cd` voids the readings, a build or a `git clone` included.
+- **A `cd` whose `||` arm leaves the shell ran** (`exitArm`). `|| exit [N]`
+  counted before, for every reader of the walk. Two more forms count only when
+  a discard guard judges a denied command again. One is an `|| { echo ...;
+  exit [N]; }` at the top level. The other is either arm after a `cd` at the
+  end of an `&&` list (`mkdir -p x && cd x || exit 1`). What voids the two
+  readings voids these as well. Given to every reader, the folder of a `cd` in a list made
+  git-push-main read scripts it had passed over, and deny them.
+- **A function or an alias named `exit` ends that** (`redefinesExit`). With
+  one in the command no arm counts, `|| exit [N]` included.
+- **A `return` is no such arm.** Outside a function bash prints an error and
+  runs on in the old folder, while zsh leaves. So `cd x || return 1` takes the
+  two readings.
+- **An `exit` or a `return` changes no file** (`leavesShell`), so it voids no
+  clean-tree pass or proof when the folder of the discard is sure.
+- **Text a command only writes to a file is no command** (`maskWriter`). With
+  one quoted heredoc into `cat` or `tee`, and around it only commands that
+  run no file, the two discard guards leave the body out. The list of those
+  commands is closed, since any other may run the file.
+
+These gaps stay open:
+
+- A `mkdir` in front of the `cd` makes a folder the disk does not show yet,
+  so a `..` path through it reads as a missing file. `mkdir -p nn; cd nn; rm
+  ../a.txt` passes, as it does with `&&`.
+- `printf -v HOME dir` in front of a bare `cd` is read as a command that only
+  reads, so the `cd` is judged in the old home.
+- A command word built by a brace or a glob (`{cd,dir}`) is not seen as a
+  step that may move the shell.
+
+- A function or an alias from the shell's startup files may move the shell
+  (`z dir`). It is not in the command, so belt cannot see it.
+- An `ln` or `mv` after the `cd` is read as in `cd x && ...`. file-discard
+  follows what they make in a temp or cache folder only. So `cd x; mv
+  ~/repo/a.txt .; rm a.txt` passes, as it does with `&&`.

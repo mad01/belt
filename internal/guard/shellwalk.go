@@ -146,10 +146,12 @@ func walkCommands(command, cwd string, fn func(walkStep)) {
 
 // walk walks the shell's whole input. Every step it reaches fn with, nested
 // ones included, is first checked for config that may make core.fsmonitor
-// a command for a later git (walkMemory.noteFsmonitor).
+// a command for a later git (walkMemory.noteFsmonitor), and for what voids
+// a second look at a cd that may have failed (cdFork.note).
 func (w *shellWalk) walk(fn func(walkStep)) {
 	w.walkRead(w.input, true, func(s walkStep) {
 		w.mem.noteFsmonitor(s)
+		w.mem.fork.note(s)
 		fn(s)
 	})
 }
@@ -166,9 +168,7 @@ func walkDiscards(command, cwd string, fn func(walkStep)) {
 // of ( ) bodies and redirections (`( : ) > f`). Its step has no tokens and
 // empty words; a ( ) body is its group.
 func walkCommandsBare(command, cwd string, fn func(walkStep)) {
-	w := newDiscardWalk(command, cwd)
-	w.bare = true
-	w.walk(fn)
+	newBareWalk(command, cwd).walk(fn)
 }
 
 // newShellWalk starts the walk of command from cwd.
@@ -183,6 +183,13 @@ func newShellWalk(command, cwd string) *shellWalk {
 func newDiscardWalk(command, cwd string) *shellWalk {
 	w := newShellWalk("", cwd)
 	w.input = resolveLiteralPrefix(command)
+	return w
+}
+
+// newBareWalk is newDiscardWalk for walkCommandsBare.
+func newBareWalk(command, cwd string) *shellWalk {
+	w := newDiscardWalk(command, cwd)
+	w.bare = true
 	return w
 }
 
@@ -259,21 +266,24 @@ func (w *shellWalk) walkCmds(text string, cmds []shellCmd, fn func(walkStep)) {
 	groups, places := readGroups(text, cmds)
 	until, at := heldUntil(cmds, places), new(int)
 	defer func() { *at = len(cmds) }()
+	w.mem.exitSet = w.mem.exitSet || slices.ContainsFunc(cmds, func(c shellCmd) bool {
+		return redefinesExit(text, c)
+	})
+	var arm cdArm
 	for i, c := range cmds {
 		*at = i
 		w.held = heldSpan{at: at, until: until[i]}
 		if !w.prose {
 			w.join(c.before)
 			w.joinChain(c.before)
+			w.endFork()
 		}
-		afterMove := w.justMoved
 		w.justMoved = false
+		from := w.sureDir()
 		tail := w.walkNested(text, c, fn)
 		if tokens := c.tokens(); len(tokens) > 0 {
 			w.walkWords(text, c, tokens, w.pipeInto(cmds, i), withGroup(fn, groups[i]))
-			if afterMove && leavesOnFail(c, tokens) {
-				w.settleMove()
-			}
+			arm = w.followMove(cmds, places, i, from, arm)
 		} else if w.bare && len(c.targets) > 0 {
 			step := w.stepFor(c, []string{}, w.pipeInto(cmds, i), w.dir, false)
 			step.words = []placedWord{}
@@ -1125,6 +1135,9 @@ func runAt(tokens []string) int {
 // strings.Fields. It walks a code text readShell cannot follow, so such a
 // command gets at least the reading it always had.
 func (w *shellWalk) walkTokens(command string, unread bool, fn func(walkStep)) {
+	if !w.prose {
+		w.mem.voidFork() // it follows no && list, where a failed cd ends
+	}
 	segs := splitSegments(command)
 	for i, seg := range segs {
 		before := jointBefore(command, segs, i)

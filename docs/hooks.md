@@ -1985,6 +1985,83 @@ Blocks git commands that throw away uncommitted work.
   A resolved path is judged as if it were written out, so `S=~/repo; cp x
   "$S/notes.md"; echo $?` denies when `notes.md` holds changes, and the
   denial names the file.
+- **Judges what follows one `cd` that may have failed in both folders.**
+  After `cd x;`, or past the end of `cd x && make`, the shell is in `x` or
+  still in the folder in front of it. When git-discard or file-discard
+  denies such a command, it judges it again, once in each folder, and passes
+  it when both pass (docs/adr/0010). So `cd x; cp new.md notes.md` denies
+  when `notes.md` holds changes in either one. This is for one plain `cd` at
+  the top level of the command, to a path belt can read, from a folder it
+  knows. Everything else denies as before:
+  - A second `cd` that may have failed, `cd -`, `pushd` or `popd`, a `cd` in
+    a loop, an `if`, a `{ }` group or a function, and text belt cannot
+    follow. A `cd` in a subshell or a `bash -c` script keeps its own rule.
+  - Anywhere in the command, a step that may move the shell where belt does
+    not see it:
+    - a function definition, an `alias`, or a write of zsh's `functions` or
+      `aliases` table;
+    - `.`, `source`, `eval`, `trap`, `emulate`, `autoload`, `mapfile`,
+      `readarray`, `${ cmd; }`, or the option `autocd`;
+    - a command named by a variable or a `$(...)` with no `/` in it, as in
+      `$X dir`;
+    - a `cd`, `chdir`, `pushd` or `popd` in the words of another command, as
+      in `repeat 1 cd x`, `if [[ 1 ]] cd x` or `case x in (x) cd x;; esac`.
+
+    An unknown program, such as `make`, is no such step.
+  - In front of the `cd`, a step that may change what its target names, as in
+    `ln -s ~/repo l; cd l; rm notes.md`. Only these steps keep the pass there:
+    - an assignment to any variable but `HOME`, an `export` of such
+      assignments, and a `set` with only `-e`, `-u`, `-x` or `-o pipefail`;
+    - `mkdir`, `touch`, `chmod`, `rm`, `rmdir`, `[`, `[[`, `test`, `:`,
+      `true`, `false`, `pwd`, `date`, `sleep`, `which`, `exit`, `return`;
+    - the commands that only read (`ls`, `cat`, `grep` and the like), and
+      `git status`, `log`, `diff`, `show`, `rev-parse` and `ls-files`.
+
+    So `make; cd x; rm notes.md` denies. Put the `cd` first, or join it to
+    the delete with `&&`.
+
+    Known gaps in that list: after a `mkdir` the new folder is not on the
+    disk belt reads, so `mkdir -p nn; cd nn; rm ../notes.md` passes;
+    `printf -v HOME dir` before a bare `cd` is read as a command that only
+    reads; and a command word built by a brace or a glob (`{cd,dir}`) is not
+    seen as a step that may move the shell.
+
+  A discard git-discard passes in the folder of the `cd` alone, as in `cd x;
+  git reset --hard`, still passes there.
+- **Takes `cd x || exit` as a `cd` that ran.** The shell leaves when the
+  `cd` fails, so what follows runs in `x` and is judged there alone. `exit`
+  may carry a number. When the command would deny, two more forms count. The
+  `cd` may end a list (`mkdir -p x && cd x || exit 1`). And at the top level
+  the arm may be a `{ }` group that only prints before the exit: `cd x || {
+  echo "no x" >&2; exit 1; }`. What takes away the pass for two folders above
+  takes away these two forms as well. With a function or an alias named
+  `exit` in the command, no form counts.
+  A group with any other command, one in a pipe or the background, and one
+  with a redirection on the exit or on the group itself do not count. Neither
+  do `|| true`, `|| :`, `|| echo`, a `( )` that exits, and `|| return`: bash
+  prints an error for a `return` outside a function and runs on. Those take
+  the two folders above. An `exit` or a `return` changes no file, so it does
+  not void git-discard's passes for a discard after it.
+- **Leaves out the text a command only writes to a file.** In `cat > run.sh
+  <<'EOF' ... EOF` no line of the body runs. So a `git clean` or a `cd` in it
+  does not count, and `bash -n run.sh` after it is no run of the script.
+  git-discard and file-discard read the command that way when all of this
+  holds:
+  - The command has one heredoc, its delimiter is quoted, and a plain `cat >
+    FILE`, `cat >> FILE` or `tee [-a] FILE` reads it, outside a pipe and not
+    in the background. The last part of the path is a literal name that does
+    not start with a dot.
+  - Every other command only reads or prints (`echo`, `printf`, `cat`,
+    `head`, `tail`, `grep`, `rg`, `ls`, `stat`, `wc`, `diff`, `file`, `less`,
+    `more`), or is `cd`, `mkdir`, `chmod`, `shellcheck`, `jq`, `true`, or a
+    syntax check: `bash`, `sh`, `zsh` or `dash` with `-n` and one file. None
+    has the written file's name.
+  - No command holds a `$(...)`, a backtick, a `${...}`, a subshell, a group
+    or an assignment, and no other one redirects to a file.
+
+  A step that runs, sources or copies the file keeps the body in view, and so
+  does any git command. The write to `FILE` is judged as it is without the
+  heredoc.
 - **Reads reset, clean, checkout and switch options as git does.** Each
   option comes from a table of the options `git <cmd> -h` lists. Any prefix
   that names one option alone counts as its full name. So `reset --ha` is
@@ -3192,13 +3269,13 @@ the commands git does not run.
   unset variable, a `$(...)` that runs no feeder belt reads, braces,
   `~user`. So does a glob belt does not expand the way the shell does: `.*`,
   which can match `..`, zsh's `***`, a class such as `[[:alpha:]]`, a `..`
-  after a glob part. A relative path or `$PWD` denies when the cd before it
-  may not have run, as after `cd x;` or `cd x ||`. Name the path in full, or
-  join the cd to the delete with `&&`. A pipe after `cd x &&` runs only
-  once the cd has, so `cd x && find . -name '*.pyc' | xargs rm` reads from
-  `x`. `cd x || exit` and `cd x || exit 1` leave the shell when the cd
-  fails, so what comes after runs in `x`. `cd x || return 1` does not
-  count, since bash and sh run on after a `return` outside a function.
+  after a glob part. A relative path or `$PWD` after a cd that may not have
+  run, as after `cd x;` or `cd x ||`, denies unless it passes in both
+  folders the shell may be in. git-discard's section has that rule, and the
+  one for a cd that leaves the shell when it fails (`cd x || exit 1`). Name
+  the path in full, or join the cd to the delete with `&&`. A pipe after `cd
+  x &&` runs only once the cd has, so `cd x && find . -name '*.pyc' | xargs
+  rm` reads from `x`.
   Text the reader cannot follow denies
   when it names `rm`, `unlink`, `shred`, `truncate`, `dd`, `cp`, `mv`, `ln`,
   `-delete` or an rsync delete option. `install` is left out, since it is a

@@ -67,6 +67,9 @@ type groupPlace struct {
 	opens, unread bool
 }
 
+// topLevel reports whether the command is in no group.
+func (p groupPlace) topLevel() bool { return p.depth == 0 && !p.unread }
+
 // readGroups is groupsOf that also returns each command's groupPlace. A
 // closer out of place means a group belt cannot match, so every command may
 // be in one.

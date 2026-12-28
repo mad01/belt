@@ -170,7 +170,7 @@ func TestFileDiscardOutsideWorkTrees(t *testing.T) {
 		{"unknown cwd", "", "rm -rf x", []string{"`x`"}, nil},
 		{
 			"after failed cd",
-			"/",
+			"~",
 			"cd /nowhere || rm -rf x",
 			[]string{"the cd before it may not have run"},
 			nil,
@@ -1609,11 +1609,18 @@ func TestFileDiscardInWorkTrees(t *testing.T) {
 
 // TestFileDiscardPipeAfterCd: a pipeline runs only if the && run up to its
 // first command ran, so its members share that command's directory; after
-// `cd d;`, `cd d ||` or a `;` the directory is not sure.
+// `cd d;`, `cd d ||` or a `;` the directory is not sure. The rows that deny
+// for it have an ignored file staged in the clone, so the folder a failed cd
+// leaves the shell in holds work.
 func TestFileDiscardPipeAfterCd(t *testing.T) {
 	pyc := func(r discardRepos) {
 		r.write(r.clone, ".git/info/exclude", "*.pyc\n")
 		r.local(map[string]string{"d/x.pyc": "p", "a.txt": "mine\n"})
+	}
+	staged := func(r discardRepos) {
+		pyc(r)
+		r.write(r.clone, "x.pyc", "p")
+		r.git(r.clone, "add", "-f", "x.pyc")
 	}
 	late := []string{"the cd before it may not have run"}
 	runRepoRows(t, []repoRow{
@@ -1626,15 +1633,15 @@ func TestFileDiscardPipeAfterCd(t *testing.T) {
 		},
 		{"cd && a pipe into rm", pyc, "cd d && true | rm -f x.pyc", nil},
 		{"cd && a pipe, then && rm", pyc, "cd d && true | cat && rm -f x.pyc", nil},
-		{"cd ; find | xargs", pyc, "cd d; find . -name '*.pyc' | xargs rm -f", late},
+		{"cd ; find | xargs", staged, "cd d; find . -name '*.pyc' | xargs rm -f", late},
 		{
 			"cd || true ; find | xargs",
-			pyc,
+			staged,
 			"cd d || true; find . -name '*.pyc' | xargs rm -f",
 			late,
 		},
-		{"cd || find | xargs", pyc, "cd d || find . -name '*.pyc' | xargs rm -f", late},
-		{"cd && pipeline ; rm", pyc, "cd d && true | cat; rm -f x.pyc", late},
+		{"cd || find | xargs", staged, "cd d || find . -name '*.pyc' | xargs rm -f", late},
+		{"cd && pipeline ; rm", staged, "cd d && true | cat; rm -f x.pyc", late},
 		// A shell that leaves when the cd fails runs the rest in its folder.
 		{"cd || exit 1 ; rm", pyc, "cd d || exit 1; rm -f x.pyc", nil},
 		{"cd || exit ; rm", pyc, "cd d || exit\nrm -f x.pyc", nil},
@@ -1646,12 +1653,12 @@ func TestFileDiscardPipeAfterCd(t *testing.T) {
 		},
 		{"cd || exit 1 ; rm in front", pyc, "cd d || exit 1; rm -f ../a.txt", []string{"`a.txt`"}},
 		{"cd || exit in a -c script", pyc, "bash -c 'cd d || exit 1; rm -f x.pyc'", nil},
-		{"cd || exit 1, then a second cd ; rm", pyc, "cd d || exit 1; cd ..; rm -f x.pyc", late},
-		{"cd || exit 1 | cat ; rm", pyc, "cd d || exit 1 | cat; rm -f x.pyc", late},
-		{"cd || exit 1 & ; rm", pyc, "cd d || exit 1 & rm -f x.pyc", late},
-		{"cd || exit $? ; rm", pyc, "cd d || exit $?; rm -f x.pyc", late},
-		{"cd || return 1 ; rm", pyc, "cd d || return 1; rm -f x.pyc", late},
-		{"cd ; exit-free || exit", pyc, "cd d; true || exit 1; rm -f x.pyc", late},
+		{"cd || exit 1, then a second cd ; rm", staged, "cd d || exit 1; cd ..; rm -f x.pyc", late},
+		{"cd || exit 1 | cat ; rm", staged, "cd d || exit 1 | cat; rm -f x.pyc", late},
+		{"cd || exit 1 & ; rm", staged, "cd d || exit 1 & rm -f x.pyc", late},
+		{"cd || exit $? ; rm", staged, "cd d || exit $?; rm -f x.pyc", late},
+		{"cd || return 1 ; rm", staged, "cd d || return 1; rm -f x.pyc", late},
+		{"cd ; exit-free || exit", staged, "cd d; true || exit 1; rm -f x.pyc", late},
 	})
 }
 

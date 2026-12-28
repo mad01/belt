@@ -105,11 +105,34 @@ func (g *FileDiscard) noteWarnings(note func()) { g.emit = noting(g.emit, note) 
 // Check walks every command the shell runs (walkCommandsBare, so `> f` with
 // no command counts) and judges each path a command drops. The cheap checks run during the walk;
 // the git checks run after it, one git status per work tree.
+//
+// A command that loses something only because one cd in it may have failed
+// passes when it loses nothing in either folder (passesBothWays), all
+// readings inside one budget. The text a command only writes to a file is
+// left out (maskWriter).
 func (g *FileDiscard) Check(in Input) *Denial {
-	j := newDiscardJudge(g)
+	in.Command = maskWriter(in.Command)
+	deadline := time.Now().Add(g.budget)
+	loss := g.firstLoss(in, nil, deadline)
+	if loss == nil || passesBothWays(in.Command, in.Cwd, func(fork *cdFork) bool {
+		return g.firstLoss(in, fork, deadline) == nil
+	}) {
+		return nil
+	}
+	loss.why = loss.where() + loss.why
+	if g.warnSoft(loss) {
+		return nil
+	}
+	return bash32Hinted(Reasonf(FileDiscardID, "%s", g.reason(loss)), loss.bash32)
+}
+
+// firstLoss returns the first thing the command may lose read as fork says
+// (shellWalk.forked), nil for nothing.
+func (g *FileDiscard) firstLoss(in Input, fork *cdFork, deadline time.Time) *fileLoss {
+	j := newDiscardJudge(g, deadline)
 	j.sets = setsIn(in.Command, in.Cwd)
 	var loss *fileLoss
-	walkCommandsBare(in.Command, in.Cwd, func(s walkStep) {
+	newBareWalk(in.Command, in.Cwd).forked(fork).walk(func(s walkStep) {
 		if loss == nil {
 			loss = j.step(s)
 		}
@@ -117,13 +140,7 @@ func (g *FileDiscard) Check(in Input) *Denial {
 	if loss == nil {
 		loss = j.inRepos()
 	}
-	if loss != nil {
-		loss.why = loss.where() + loss.why
-	}
-	if loss == nil || g.warnSoft(loss) {
-		return nil
-	}
-	return bash32Hinted(Reasonf(FileDiscardID, "%s", g.reason(loss)), loss.bash32)
+	return loss
 }
 
 // warnSoft sends the soft-mode warning for loss and reports whether soft
@@ -328,12 +345,11 @@ type discardJudge struct {
 	depth     int
 }
 
-func newDiscardJudge(g *FileDiscard) *discardJudge {
+func newDiscardJudge(g *FileDiscard, deadline time.Time) *discardJudge {
 	home := g.home()
 	j := &discardJudge{
 		g: g, scan: rmScan{home: home, vars: map[string]tempVar{}}, home: home,
-		deadline: time.Now().
-			Add(g.budget),
+		deadline:  deadline,
 		spellings: map[string]string{}, walked: map[walkKey]bool{},
 		covered: map[int]bool{}, funcs: map[string]bool{}, committed: map[string]bool{},
 	}
