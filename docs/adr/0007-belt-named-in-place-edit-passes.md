@@ -21,7 +21,8 @@ An in-place edit passes for every file it names as plain text, with no
 expansion and no unquoted glob character, even when that file holds work
 no commit has. An agent edits a file it names on purpose, and the Edit
 tool is the way to make the same change with a diff. A variable the same
-command sets to a literal before the edit counts as that name:
+command sets to a literal before the edit, with nothing before the use
+that could change it, counts as that name (docs/adr/0010):
 `f=notes.md; sed -i 's/a/b/' "$f"` names one file, as the shell runs it.
 Only the files a glob, a `$(...)`, a feeder or `find -exec` hands the
 edit, a variable the command does not set to a literal, and a loop

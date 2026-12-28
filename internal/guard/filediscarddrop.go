@@ -19,7 +19,8 @@ import (
 // without a shell, a glob expanded, and the cheap rungs before git.
 
 // operand judges one operand. A variable a mktemp earlier in the command set
-// passes while the operand stays inside what mktemp made (rmScan.target).
+// (madeByMktemp) passes while the operand stays inside what mktemp made
+// (rmScan.target) and no plant there leads out of it (landed).
 // What is left once the variable is empty, as after a failed mktemp or one
 // set in a subshell, is judged as a path of its own: `"$D"/*` then names
 // `/*`. Any other word must name a path without a shell (staticPath).
@@ -31,11 +32,14 @@ func (j *discardJudge) operand(call *lossCall, op lossOperand, s walkStep) *file
 	if parts[0].text == "PWD" {
 		return j.pwdOperand(call, op, s)
 	}
-	if _, known := j.scan.vars[parts[0].text]; !known {
-		return j.unknown(unresolvable(call, op.word))
+	if !j.madeByMktemp(parts[0].text) {
+		return j.unknown(j.unsettled(unresolvable(call, op.word), parts[0].text))
 	}
 	if _, ok := j.scan.target(op.word); !ok {
 		return j.unknown(unresolvable(call, op.word))
+	}
+	if loss := j.landed(call, op, mktempLanding(op.word)); loss != nil {
+		return loss
 	}
 	rest := shWord{raw: op.word.raw, parts: parts[1:]}
 	if emptyWord(rest) {
@@ -87,12 +91,32 @@ func (j *discardJudge) pathOperand(call *lossCall, op lossOperand, w shWord, s w
 		base := strings.TrimSuffix(s.cwd, "/") + "/"
 		lit, active = base+lit, append(make([]bool, len(base)), active...)
 	}
-	slash := strings.HasSuffix(lit, "/")
+	return j.landed(call, op, landing{lit: lit, active: active})
+}
+
+// landed judges a placed operand where it lies and where the plants on its
+// way lead (landings). A path in a folder mktemp makes is safe where it lies.
+func (j *discardJudge) landed(call *lossCall, op lossOperand, at landing) *fileLoss {
+	slash := strings.HasSuffix(at.lit, "/")
 	follows := op.follows || slash
-	if slices.Contains(active, true) {
-		return j.globDrop(call, op, lit, active, follows, slash)
+	landings, ok := j.landings(at, follows)
+	for _, l := range landings {
+		var loss *fileLoss
+		switch {
+		case l.inMktemp():
+		case slices.Contains(l.active, true):
+			loss = j.globDrop(call, op, l.lit, l.active, follows, slash)
+		default:
+			loss = j.drop(call, op.tree, op.filter, kernelPath(l.lit, follows))
+		}
+		if loss != nil {
+			return loss
+		}
 	}
-	return j.drop(call, op.tree, op.filter, kernelPath(lit, follows))
+	if !ok {
+		return j.unknown(plantedLoss(call, op.word))
+	}
+	return nil
 }
 
 // writtenCut is the loss for a root a feeder prints as written when the

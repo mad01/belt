@@ -100,7 +100,7 @@ func (j *discardJudge) fedLinks(call *lossCall, r feedRoot, s walkStep) *fileLos
 		return j.unknown(&fileLoss{call: call, why: through + "cannot tell which files the links " +
 			"under `" + r.word.raw + "` lead to"})
 	}
-	root := physical(p)
+	root := physical(p.lit)
 	if !isDir(root) {
 		return nil
 	}

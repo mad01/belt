@@ -51,6 +51,11 @@ type shellCmd struct {
 	after     joint
 }
 
+// commentOnly reports whether the command is a comment and runs nothing.
+func (c shellCmd) commentOnly() bool {
+	return len(c.words) == 0 && len(c.targets) == 0 && len(c.subshells) == 0
+}
+
 // redirOp is one redirection's operator and the descriptor written right
 // before it, "" for none: `2>&1` is {fd: "2", op: ">&"}.
 type redirOp struct{ fd, op string }

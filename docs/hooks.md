@@ -425,12 +425,14 @@ Blocks `git push` to `main` or `master` before it happens.
   substituted first, so `S=~/repo; git -C $S push` is judged in `~/repo`
   (`${S}`, `"$S"`, and `cd $S` too). So is one built only from variables
   set that way in an earlier segment: `S=~/repo; T=$S/sub` gives T the
-  path under it. This resolution is shared by every guard that walks the
-  command, so git-discard and file-discard judge `$T/f.txt` as the path
-  written out. belt does that only when nothing could leave the variable
+  path under it. Every guard that walks the command shares this
+  resolution, and git-discard and file-discard take it further (see
+  **Resolves a variable up to the first thing belt cannot vouch for** under
+  git-discard). belt does that only when nothing could leave the variable
   empty or change it before the use; otherwise every variable stays as
   written. So the name gets one assignment, at the start or after a `;` or
-  newline, with no quote before it, and is never written where the shell
+  newline, with no quote before it and in no `&&` list that a lone `&`
+  sends to the background, and is never written where the shell
   may assign it (`S=`, `S+=`, `S[1]=`, or arithmetic such as `--S` or
   `S/=2`); a name only read, as in `branch -D` or `~/code/repo`, does not
   count. And the command holds no heredoc, subshell, brace group, comment,
@@ -1958,6 +1960,31 @@ Blocks git commands that throw away uncommitted work.
   runs no git and passes, and a denial for any other says so. So are
   a wrapped command, an `eval` or a `sh -c` in a group, a loop, an `if` or
   a function's body, and an `xargs` that runs its items as code.
+- **Resolves a variable up to the first thing belt cannot vouch for.** A
+  variable the command sets to a plain literal path is judged as that path,
+  by the rules git-push-main lists. git-push-main needs the whole command to
+  keep them. git-discard and file-discard need only the part up to the use:
+  belt takes the longest leading part that keeps the rules, cut after a `;`
+  or newline outside quotes, and leaves the rest as written
+  (docs/adr/0010). In `S=/tmp/x; cp a "$S/b"; for f in *; do rm "$S/$f";
+  done` the copy is judged at `/tmp/x/b`, and the `rm` in the loop denies.
+  The shell runs that part first, so nothing after it changes the value.
+  Some text git-push-main refuses does not end the part, since it can set no
+  variable:
+  - A comment.
+  - A heredoc whose delimiter is quoted (`<<'EOF'`). A `$S` in its body
+    stays as written.
+  - `set` with only `-e`, `-u`, `-x` and `-o pipefail`.
+  - `printf` whose first argument is literal text that does not start with
+    `-` and whose only conversions are `%s`, `%b`, `%q`, `%c` and `%%`. `-v`
+    and `%n` set a variable, and zsh works out a number as arithmetic, which
+    may set one.
+  - `export S=/tmp/x`, which counts as the assignment. `export S` and
+    `export $X` end the part.
+
+  A resolved path is judged as if it were written out, so `S=~/repo; cp x
+  "$S/notes.md"; echo $?` denies when `notes.md` holds changes, and the
+  denial names the file.
 - **Reads reset, clean, checkout and switch options as git does.** Each
   option comes from a table of the options `git <cmd> -h` lists. Any prefix
   that names one option alone counts as its full name. So `reset --ha` is
@@ -2997,7 +3024,8 @@ the commands git does not run.
   - Running the change as a command of its own first works.
 - **Decides by** each path the command drops, resolved without a shell. A
   literal path, `~`, `$HOME` and `${HOME}` resolve, and so does a variable
-  the command sets to a literal. A relative path counts from the directory
+  the command sets to a literal, up to the first thing belt cannot vouch for
+  (see git-discard). A relative path counts from the directory
   the shell is in, cd tracking included. `$PWD` is that directory too, in
   the command's own text. The cd before it must surely have run, and
   nothing in the command may set `PWD`. A path is judged under the name
@@ -3011,8 +3039,53 @@ the commands git does not run.
      the user may run it, with `! <command>`.
   2. Inside a temp folder (`/tmp`, `/var/tmp`, `~/.tmp`, `~/code/tmp` and
      the `/private` forms of the first two, as rm-temp reads them), or
-     inside a folder `mktemp` made earlier in the same command: passes. A glob of a temp folder's own entries passes
-     whole. One the kernel may follow through a symlink, as with a
+     inside a folder `mktemp` made earlier in the same command: passes.
+     A variable counts as that folder only when belt finds nothing else in
+     the command that sets it (the same assignment twice is fine), and only
+     where the step that sets it surely ran before. What belt looks for is
+     an assignment, `declare` and its kin, a `for` or `select` name, a name
+     given to `read`, `mapfile`, `getopts`, `printf -v` and their kin (glued
+     to the option too, as in `read -raD`), and `${D=x}`, `${D:=x}` or zsh's
+     `${D::=x}`. An `unset D` ends it until `D` is set again. belt does not
+     look for a name the shell works out as it runs (`X=D; read $X`), a
+     nameref, an arithmetic `((D=1))` or a `trap` body, so a variable set
+     that way still counts. Set in a step of its own, it counts to
+     the end of the text, the `{ }`, loop or function body, or the branch of
+     an if it is in. Set after `&&`, it counts as long as `&&` and `|` go on:
+     `cd ~/r && D=$(mktemp -d) && cp a "$D/b"` passes, and a `rm "$D/b"`
+     after a later `;` denies, since a failed `cd` leaves `D` as it was. In
+     a case arm it counts to the end of its list, and in a list a lone `&`
+     sends to the background up to the `&`. Set after `||` or in a
+     pipeline, it never counts. It counts in the shell that sets it and the
+     ones started inside it, so one set in a subshell or a `-c` script says
+     nothing outside.
+     An `ln` or `mv` earlier in the command may put something at a temp or
+     cache path. A path at or below that name is judged where it leads too:
+     after `ln -s ~/repo /tmp/l`, `cp x /tmp/l/f` is judged as an overwrite
+     of `~/repo/f`, and after `mv ~/repo/*.go /tmp/d/`, `cp x /tmp/d/f.go`
+     as one of `~/repo/f.go`. A brace expansion in the source's name reads as
+     such a glob: `mv ~/repo/{a,b}.go /tmp/d/`. A path a `mktemp` variable
+     holds is a temp source, so `mv "$T" /tmp/out` leaves `/tmp/out` safe.
+     A write below the name denies when belt cannot tell the source, as with
+     any other variable, a feeder, a glob or a brace expansion in the
+     source's folder, or a glob into a name that may be no folder. When the
+     destination itself holds a glob, a brace expansion or a variable
+     (`ln -s ~/repo /tmp/m/*`), every later write below the folder written
+     before it (`/tmp/m`) denies, unless the source is in a temp folder.
+     The link itself may still be deleted or replaced. A destination with no
+     trailing `/` that is no folder yet counts as the name itself and as a
+     folder.
+     belt does not see every such name. `cp -s`, `cp -l` and `cp -al` make
+     links too, and belt does not count them. Nor does it count a step that
+     stands later in the text and runs earlier, as on the second pass of a
+     loop or in a function defined above the `ln` and called below it, or
+     one word that expands to source and destination both
+     (`mv {~/repo,/tmp}/f`). A write through one of those passes as a temp
+     path. The other way round, a loop variable is a source belt cannot
+     tell, wherever it comes from: after
+     `for f in *.go; do mv "$f" /tmp/bk/; done`, a `cp y /tmp/bk/z` denies.
+     A glob of a temp folder's
+     own entries passes whole. One the kernel may follow through a symlink, as with a
      trailing `/` or a glob before a deeper part, is judged match by match.
      A path at or under a cache folder passes too: `~/Library/Caches`,
      `~/.cache` and `~/Library/Developer/Xcode/DerivedData`. The path is
@@ -3189,7 +3262,11 @@ the commands git does not run.
   git quotes (`café/`), `git ls-files` without `-z` denies, even where it
   prints the names below it plain. A command that sets `IFS` cuts names
   where belt does not look. The tree is judged before the command runs, so
-  `mv work build/ && rm -rf build` passes. A glob is read with the default
+  `mv work build/ && rm -rf build` passes. Only an `ln` or `mv` into a
+  temp or cache folder is followed, and only for a path at or below the
+  name it makes: `mv work /tmp/w/ && find /tmp/w -delete` passes, and so
+  does `ln -s ~/repo new && cp x new/f`. A link whose own name belt cannot
+  read (`ln -s ~/repo "$X"`) is not followed. A glob is read with the default
   shell options: a user's `setopt globdots` or `shopt -s dotglob` makes `*`
   match `.git` where belt does not. A delete spelled in pieces
   (`awk '{print "r" "m " $0}' list | sh`) passes, since the scan is there

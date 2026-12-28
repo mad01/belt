@@ -13,7 +13,7 @@ import (
 // This file holds file-discard's reading of a build target a command runs:
 // a make target (readMake), an npm, yarn or pnpm script (readNpm, readYarn,
 // readPnpm) and a just recipe (readJust). belt reads the target's body from
-// its build file and walks it the way the shell runs it (walkCommands),
+// its build file and walks it the way the shell runs it (walkDiscards),
 // from the folder the tool runs it in, so the rm, find and language deletes
 // in it take the same ladder as the command's own. The targets a target
 // runs first are read too. A body from a build file git holds committed is
@@ -244,9 +244,9 @@ func (j *discardJudge) walkBody(b buildBody, files []string) *fileLoss {
 			func() *fileLoss { return j.unknown(&fileLoss{via: b.what, why: b.unread}) },
 		)
 	}
-	covered, vars := j.covered, j.scan.vars
-	j.covered, j.scan.vars = map[int]bool{}, map[string]tempVar{}
-	defer func() { j.covered, j.scan.vars = covered, vars }()
+	covered, vars, sets := j.covered, j.scan.vars, j.sets
+	j.covered, j.scan.vars, j.sets = map[int]bool{}, map[string]tempVar{}, setsIn(b.text, b.dir)
+	defer func() { j.covered, j.scan.vars, j.sets = covered, vars, sets }()
 	queued := make(map[*repoDrops]int, len(j.repos))
 	for _, r := range j.repos {
 		queued[r] = len(r.drops)
@@ -258,7 +258,7 @@ func (j *discardJudge) walkBody(b buildBody, files []string) *fileLoss {
 			loss = j.scriptLoss(sc, walkStep{cwd: b.dir, cwdSure: true, pwd: b.dir})
 			return nil
 		}
-		walkCommands(b.text, b.dir, func(s walkStep) {
+		walkDiscards(b.text, b.dir, func(s walkStep) {
 			if loss == nil {
 				loss = j.step(s)
 			}

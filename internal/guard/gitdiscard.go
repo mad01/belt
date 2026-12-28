@@ -223,7 +223,7 @@ func (g *GitDiscard) Check(in Input) *Denial {
 		return nil
 	}
 	var steps []walkStep
-	walkCommands(in.Command, in.Cwd, func(s walkStep) { steps = append(steps, s) })
+	walkDiscards(in.Command, in.Cwd, func(s walkStep) { steps = append(steps, s) })
 	scope := &stepScope{
 		steps:   steps,
 		beside:  runsBeside(in.Command),

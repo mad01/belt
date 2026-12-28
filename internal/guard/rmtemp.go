@@ -75,10 +75,13 @@ type rmCall struct {
 
 // tempVar is what the guard knows about a variable set from mktemp: the
 // template path when mktemp was told where to create it, or tmpdir when it
-// creates in $TMPDIR, a folder the guard cannot see.
+// creates in $TMPDIR, a folder the guard cannot see. folder marks a mktemp
+// -d, and held is the stretch of the walk the variable surely holds the path
+// in (discardJudge.assign); file-discard alone reads the two.
 type tempVar struct {
-	path   string
-	tmpdir bool
+	path           string
+	tmpdir, folder bool
+	held           heldSpan
 }
 
 // rmScan walks a command's simple commands in order, tracking variables set
@@ -444,7 +447,12 @@ func (s *rmScan) mktempVar(value []wordPart) (tempVar, bool) {
 	if !isCommandWord(cmds[0][0], "mktemp") {
 		return tempVar{}, false
 	}
-	return s.parseMktemp(cmds[0][1:])
+	v, ok := s.parseMktemp(cmds[0][1:])
+	v.folder = slices.ContainsFunc(cmds[0][1:], func(w shWord) bool {
+		f, _ := w.literal()
+		return f == "--directory" || len(f) > 1 && f[0] == '-' && f[1] != '-' && strings.Contains(f, "d")
+	})
+	return v, ok
 }
 
 // parseMktemp places a mktemp call from its arguments. With no template, or

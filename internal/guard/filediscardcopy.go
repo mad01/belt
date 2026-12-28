@@ -90,13 +90,13 @@ var copySpecs = map[string]copySpec{
 // its operands, -t's folder (nil for none), and what its options say.
 // parents marks cp --parents, which keeps each source's path below the
 // folder. control is the value of the last --backup=, GNU's version control
-// (makesBackup).
+// (makesBackup). symbolic and relative mark ln's -s and -r.
 type copyCall struct {
 	name, control                          string
 	ops                                    []shWord
 	target                                 *shWord
 	backup, noClobber, forced, noRun, file bool
-	noDeref, parents                       bool
+	noDeref, parents, symbolic, relative   bool
 }
 
 // readCopy reads a copy command's arguments with its copySpec. An option
@@ -145,6 +145,10 @@ func (c *copyCall) note(spec copySpec, o option, value shWord) {
 		c.target = &value
 	case o.name == "parents":
 		c.parents = true
+	case c.name == "ln" && hasWord("s symbolic", o.name):
+		c.symbolic = true
+	case c.name == "ln" && hasWord("r relative", o.name):
+		c.relative = true
 	case o.name == "update":
 		c.noClobber = o.value == "none" || o.value == "none-fail"
 	case hasWord(spec.noClobber, o.name):
@@ -233,8 +237,10 @@ func (j *discardJudge) copy(name string, args []shWord, s walkStep) *fileLoss {
 // each input (fedCopy), and the last of the inputs a consumer appends with
 // no -t is one belt cannot tell. A destination a mktemp variable starts
 // passes, and one belt cannot place is judged as an operand, which names
-// why.
+// why. A destination below a plant is judged where it leads too (landings),
+// and the names the copy makes itself are plants for the steps after it.
 func (j *discardJudge) copyInto(c copyCall, s walkStep, in *copyInput) *fileLoss {
+	defer j.notePlants(c, s, in)
 	if c.keeps() {
 		return nil
 	}
@@ -258,20 +264,42 @@ func (j *discardJudge) copyInto(c copyCall, s walkStep, in *copyInput) *fileLoss
 		}
 	}
 	p, temp, placed := j.placeDest(dest, s)
-	switch {
-	case temp:
-		return nil
-	case !placed:
+	if !temp && !placed {
 		if _, active, ok := j.scan.staticGlobs(dest); ok && slices.Contains(active, true) {
 			return unresolvable(copyLoss("", s), dest)
 		}
 		return j.operand(copyLoss(dest.raw, s), lossOperand{word: dest, follows: follows}, s)
 	}
+	landings, ok := j.landings(p, follows || !c.file && !c.noDeref)
+	for _, l := range landings {
+		if loss := j.copyTo(c, l, sources, dest, s, in); loss != nil {
+			return loss
+		}
+	}
+	if !ok {
+		return j.unknown(plantedLoss(copyLoss("", s), dest))
+	}
+	return j.plantedIn(c, p, sources, dest, s, in)
+}
+
+// copyTo judges the files a copy into dest writes over when dest is at. A
+// glob there, one below a folder mktemp makes that a plant leads out of, is
+// a destination belt cannot tell, as copyInto reads any other.
+func (j *discardJudge) copyTo(
+	c copyCall, at landing, sources []shWord, dest shWord, s walkStep, in *copyInput,
+) *fileLoss {
+	p := at.lit
+	switch {
+	case at.inMktemp():
+		return nil
+	case at.globs():
+		return unresolvable(copyLoss("", s), dest)
+	}
 	if !c.folder(p) {
 		if c.target != nil || len(sources) > 1 || strings.HasSuffix(p, "/") {
 			return nil
 		}
-		return j.drop(copyLoss(dest.raw, s), false, nil, kernelPath(p, follows))
+		return j.drop(copyLoss(dest.raw, s), false, nil, kernelPath(p, c.follows()))
 	}
 	for _, src := range sources {
 		if loss := j.copySource(c, p, strings.TrimRight(dest.raw, "/"), src, s, in); loss != nil {
@@ -528,7 +556,7 @@ func (j *discardJudge) fedSuffix(
 		if loss := j.operand(call, lossOperand{word: own, follows: follows || r.follows}, s); loss != nil {
 			return loss
 		}
-		if p, _, placed := j.placeDest(r.word, s); !r.tree || placed && !isDir(p) {
+		if p, _, placed := j.placeDest(r.word, s); !r.tree || placed && !isDir(p.lit) {
 			continue
 		}
 		f := pathFilter{names: []findName{{pattern: "*" + pattern}}, split: fd.split}
@@ -554,17 +582,19 @@ func (j *discardJudge) fedSuffix(
 // placeDest resolves a copy's destination word to a path the way
 // pathOperand reads an operand: a literal, ~ or $HOME path, a $PWD the
 // walk knows, relative to a sure shell directory. temp marks a word a
-// mktemp variable starts that stays inside what mktemp made. ok is false
-// for any other word, and for a glob.
-func (j *discardJudge) placeDest(w shWord, s walkStep) (p string, temp, ok bool) {
+// mktemp variable starts that stays inside what mktemp made, and p is then
+// its mktempLanding, globs and all. ok is false for any other word, and for
+// a glob.
+func (j *discardJudge) placeDest(w shWord, s walkStep) (p landing, temp, ok bool) {
 	if parts := w.parts; len(parts) > 0 && parts[0].kind == partVar && parts[0].text != "HOME" {
 		if parts[0].text != "PWD" {
-			_, known := j.scan.vars[parts[0].text]
-			_, inside := j.scan.target(w)
-			return "", known && inside, false
+			if _, inside := j.scan.target(w); inside && j.madeByMktemp(parts[0].text) {
+				return mktempLanding(w), true, false
+			}
+			return landing{}, false, false
 		}
 		if s.pwd == "" || !parts[0].quoted && strings.ContainsAny(s.pwd, " \t\n*?[") {
-			return "", false, false
+			return landing{}, false, false
 		}
 		w = shWord{
 			raw:   w.raw,
@@ -573,15 +603,15 @@ func (j *discardJudge) placeDest(w shWord, s walkStep) (p string, temp, ok bool)
 	}
 	lit, active, ok := j.scan.staticGlobs(w)
 	if !ok || slices.Contains(active, true) {
-		return "", false, false
+		return landing{}, false, false
 	}
 	if !path.IsAbs(lit) {
 		if s.cwd == "" || !s.cwdSure {
-			return "", false, false
+			return landing{}, false, false
 		}
 		lit = strings.TrimSuffix(s.cwd, "/") + "/" + lit
 	}
-	return lit, false, true
+	return literalLanding(lit), false, true
 }
 
 // copyLoss is the call for a path a copy writes over, as the command

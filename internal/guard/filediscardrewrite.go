@@ -34,7 +34,7 @@ func rewriteCall() *lossCall {
 // namedLiterally reports whether a word names one file as plain text: no
 // expansion and no glob character the shell expands. A variable the
 // command sets to a literal earlier is that literal here
-// (resolveLiteralVars), so it names the file too.
+// (resolveLiteralPrefix), so it names the file too.
 func namedLiterally(w shWord) bool {
 	for _, p := range w.parts {
 		if p.kind != partLit || !p.quoted && strings.ContainsAny(p.text, "*?[") {
