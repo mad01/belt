@@ -14,7 +14,7 @@ import (
 
 // outgoingKey is the fakeGit key of the log call a push makes for rng.
 func outgoingKey(rng string) string {
-	return "*|log -z " + outgoingFormat + " -n " + outgoingLogLimit + " " + rng
+	return "*|log -z " + outgoingFormat + " -n " + outgoingLogLimit + " " + rng + " --not --remotes=origin"
 }
 
 // outgoingRecord is one commit of that log, by a clean author and committer.
@@ -362,5 +362,55 @@ func TestPublishInternalNamesLongPushLog(t *testing.T) {
 	g.emit = func(notify.Event) {}
 	if d := g.Check(Input{Event: EventBash, Command: "git push origin long", Cwd: r.repo}); d != nil {
 		t.Errorf("a push of %d commits of %d bytes must pass, got %s", commits, bodyBytes, d.Reason)
+	}
+}
+
+// TestPublishInternalNamesRealGitRebasedPush pushes a branch again after a
+// rebase onto a main that moved: the commits main brought are on the remote
+// already, so only the branch's own commits are judged.
+func TestPublishInternalNamesRealGitRebasedPush(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	isolateGitIdentity(t)
+	r := identityGit{t: t, repo: t.TempDir()}
+	clean := identityEnv("t", "t@example.com", "t", "t@example.com")
+	listed := identityEnv("t", "dev@internalco.example", "t", "t@example.com")
+	commit := func(env []string, message string) string {
+		r.run(env, "commit", "-q", "--allow-empty", "-m", message)
+		return r.run(nil, "rev-parse", "--short", "HEAD")
+	}
+	r.run(nil, "init", "-q", "-b", "main")
+	r.run(nil, "remote", "add", "origin", "https://github.com/acme/public.git")
+	r.run(nil, "remote", "add", "fork", "https://github.com/acme/fork.git")
+	commit(clean, "init")
+	r.run(nil, "checkout", "-q", "-b", "feat")
+	commit(clean, "add lists")
+	r.run(nil, "update-ref", "refs/remotes/origin/feat", "HEAD")
+	r.run(nil, "update-ref", "refs/remotes/fork/feat", "HEAD")
+	r.run(nil, "checkout", "-q", "main")
+	merged := commit(listed, "squash merge")
+	r.run(nil, "update-ref", "refs/remotes/origin/main", "HEAD")
+	r.run(nil, "checkout", "-q", "-B", "feat", "main")
+	commit(clean, "add lists, rebased")
+
+	g := NewPublishInternalNames(
+		config.Config{Names: config.InternalNames{BlockedWords: []string{"internalco"}}}, EventBash)
+	g.emit = func(notify.Event) {}
+	check := func(command string) *Denial {
+		return g.Check(Input{Event: EventBash, Command: command, Cwd: r.repo})
+	}
+	if d := check("git push --force-with-lease origin feat"); d != nil {
+		t.Errorf("a commit on the remote's main must not be judged again, got %s", d.Reason)
+	}
+	// Another remote does not have the commit, so the push there sends it.
+	if d := check("git push --force-with-lease fork feat"); d == nil ||
+		!strings.Contains(d.Reason, "commit "+merged+" author email") {
+		t.Errorf("push to a remote without commit %s must deny on it, got %v", merged, d)
+	}
+	sha := commit(listed, "add more lists")
+	if d := check("git push --force-with-lease origin feat"); d == nil ||
+		!strings.Contains(d.Reason, "commit "+sha+" author email") {
+		t.Errorf("new commit %s with a listed email must deny, got %v", sha, d)
 	}
 }

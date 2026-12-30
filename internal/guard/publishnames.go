@@ -826,7 +826,8 @@ const outgoingLogLimit = "200"
 // have yet, and the taggers of the annotated tags it sends (pushedText). Deletions
 // publish nothing (they remove a name). The base for "new commits" is the
 // remote-tracking ref of the pushed branch when it exists, else the
-// remote's HEAD; with neither, only ref names are checked. Each refspec
+// remote's HEAD; with neither, only ref names are checked. Commits any
+// other branch of the remote holds are left out too. Each refspec
 // word that creates or updates a ref is read as the shell renders it too
 // (refWordPublications).
 func (g *PublishInternalNames) pushPublications(
@@ -867,7 +868,7 @@ func (g *PublishInternalNames) pushPublications(
 		if base == "" {
 			continue
 		}
-		sent.commits(g.outgoingCommits(dir, base, ref.local))
+		sent.commits(g.outgoingCommits(dir, remote, base, ref.local))
 	}
 	sent.taggers(g.pushedTaggers(dir, push))
 	pubs = append(pubs, sent.all()...)
@@ -981,11 +982,17 @@ func (g *PublishInternalNames) pushBase(dir, remote, branch string) string {
 	return ""
 }
 
-// outgoingCommits lists the commits in base..local with their full
-// messages and their authors and committers (outgoingFormat), NUL-separated
-// so a message may span lines, in one git call, and the bytes git printed.
-func (g *PublishInternalNames) outgoingCommits(dir, base, local string) ([]outgoingCommit, int) {
-	out := g.git(dir, "log", "-z", outgoingFormat, "-n", outgoingLogLimit, base+".."+local)
+// outgoingCommits lists the commits in base..local that no remote-tracking
+// ref of remote holds, with their full messages and their authors and
+// committers (outgoingFormat), NUL-separated so a message may span lines, in
+// one git call, and the bytes git printed. The other refs count because a
+// branch rebased onto a newer main carries main's commits, which its own
+// tracking ref lacks and the remote already has.
+func (g *PublishInternalNames) outgoingCommits(
+	dir, remote, base, local string,
+) ([]outgoingCommit, int) {
+	out := g.git(dir, "log", "-z", outgoingFormat, "-n", outgoingLogLimit,
+		base+".."+local, "--not", "--remotes="+remote)
 	return parseOutgoing(out), len(out)
 }
 
