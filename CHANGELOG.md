@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/mad01/belt/compare/v3.2.4...v3.3.0) (2026-12-30)
+
+
+### Features
+
+* name each agent-memory file once in the injected index ([#15](https://github.com/mad01/belt/issues/15)) ([b07c423](https://github.com/mad01/belt/commit/b07c423434bafaa3d51034079032e9bb8c88c3bd))
+
 ## [3.2.4](https://github.com/mad01/belt/compare/v3.2.3...v3.2.4) (2026-12-30)
 
 
