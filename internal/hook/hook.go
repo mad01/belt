@@ -23,8 +23,8 @@ import (
 	"github.com/mad01/belt/v3/internal/guard"
 	"github.com/mad01/belt/v3/internal/hint"
 	"github.com/mad01/belt/v3/internal/ledger"
-	"github.com/mad01/thismoon/kit/gitloc"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/gitloc"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // payload is the subset of the hook payload belt reads. ToolName, ToolInput,

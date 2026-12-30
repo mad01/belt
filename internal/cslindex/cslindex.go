@@ -2,7 +2,7 @@
 // name" from csl's shard listing on disk, follows a linked worktree to its
 // main checkout (worktree.go), tells a file a csl_ask call cannot answer
 // from and counts its lines (skip.go), and builds the csl_ask call scoped
-// to one file, sized by kit/cslask.
+// to one file, sized by moon-kit/cslask.
 // git's small bookkeeping files are read through SmallFile, which the
 // guard's git discovery shares, so no read blocks or runs on. A hook
 // runs on every matching tool call and cannot afford to launch csl, so

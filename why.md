@@ -28,7 +28,7 @@ lifecycles, and each owns its own config. The write-internal-names guard
 reads the `internal_names` section of belt's own file, plus the shared names
 files that section lists under `include`, and never the suspenders config.
 What the two share is the derivation: both build their name list through the
-same discovery, thismoon's `kit/repofind`. They also share one names file when both list
+same discovery, moon-kit's `repofind`. They also share one names file when both list
 it, and each points at that file from its own config ([thismoon ADR-0016](https://github.com/mad01/thismoon/blob/main/docs/adr/0016-internal-names-one-source.md)).
 So identical inputs produce identical lists.
 

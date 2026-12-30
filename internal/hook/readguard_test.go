@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/mad01/belt/v3/internal/guard"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 func TestToInputRead(t *testing.T) {

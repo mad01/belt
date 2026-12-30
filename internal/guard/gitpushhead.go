@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mad01/thismoon/kit/gitloc"
+	"github.com/mad01/moon-kit/gitloc"
 )
 
 // pushHeads is what the git checkouts and switches before a push, in its

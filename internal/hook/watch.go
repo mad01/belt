@@ -10,7 +10,7 @@ import (
 
 	"github.com/mad01/belt/v3/internal/cache"
 	"github.com/mad01/belt/v3/internal/watch"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // RunWatch reads a Stop or SessionStart payload from r and waits for items

@@ -1,6 +1,6 @@
 package belt
 
-import "github.com/mad01/thismoon/kit/agentdoc"
+import "github.com/mad01/moon-kit/agentdoc"
 
 // DefaultConfigPath is the belt-owned config file. The leading ~ is expanded
 // at runtime, never at build time; internal/config.DefaultPaths resolves the

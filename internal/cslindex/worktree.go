@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/mad01/thismoon/kit/cslask"
+	"github.com/mad01/moon-kit/cslask"
 )
 
 // LinkedWorktree returns the root of the linked git worktree p sits in and

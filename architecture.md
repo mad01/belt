@@ -52,9 +52,9 @@ internal/guard/     the Guard interface, the ForEvent registry, the built-in
                     interface, the Allows registry, the git-c-read allow,
                     and its strict shell reader
 internal/cslindex/  csl index lookup from the shard listing, the linked
-                    worktree lookup, csl's skip rules (kit/cslignore plus
+                    worktree lookup, csl's skip rules (moon-kit/cslignore plus
                     zoekt's pinned limits) and the csl_ask call for one
-                    file (max_lines sized by kit/cslask), shared by
+                    file (max_lines sized by moon-kit/cslask), shared by
                     large-read, read-size and prefer-csl; main-checkout
                     reuses its checkout and linked worktree lookup
 internal/hint/      the Hint interface and the hints (prefer-csl,

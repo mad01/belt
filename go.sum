@@ -21,8 +21,8 @@ github.com/grafana/regexp v0.0.0-20261125153703-2a302228d4e4 h1:LCeelzFaN4XwXMAh
 github.com/grafana/regexp v0.0.0-20261125153703-2a302228d4e4/go.mod h1:/QN2zpn0Anx86qRxM0ImDz4PqC/qTBmzXdSjeqt4DV0=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
-github.com/mad01/thismoon v0.1.0 h1:+vO5IYnkyonXLcQuq7bWt44EEPQNnVzVqGYqytQ8tTQ=
-github.com/mad01/thismoon v0.1.0/go.mod h1:6I2oHaULVCrepssrg4UNRyUb2CyduBMYHiF7hcZKaJc=
+github.com/mad01/moon-kit v0.1.0 h1:2Vl2b+zJ21d7qxnaoPEXNW9+0NuqV2tyiSnu2Eh//PA=
+github.com/mad01/moon-kit v0.1.0/go.mod h1:x69WCuVfX5n9gnst0OyeSFU37VxJ4Okwa1vCQQnG0SU=
 github.com/mschoch/smat v0.2.0 h1:8imxQsjDm8yFEAVBe7azKmKSgzSkZXDuKkSq9374khM=
 github.com/mschoch/smat v0.2.0/go.mod h1:kc9mz7DoBKqDyiRL7VZN8KvXQMWeTaVnttLRXOlotKw=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=

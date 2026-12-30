@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/gitloc"
+	"github.com/mad01/moon-kit/gitloc"
 )
 
 // GitPushMainID identifies the git-push-to-default-branch guard.
@@ -372,7 +372,7 @@ func gitInRepoWithin(dir string, timeout time.Duration) bool {
 }
 
 // rootLookupGrace bounds how long gitInRepoWithin waits for git's pipes to
-// close after git exits, as kit/gitloc does.
+// close after git exits, as moon-kit/gitloc does.
 const rootLookupGrace = 100 * time.Millisecond
 
 // existingAncestor returns the nearest directory on the way up from dir

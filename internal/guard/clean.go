@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // A guard can let a call through in two ways. It can find nothing to deny,

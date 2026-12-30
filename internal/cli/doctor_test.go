@@ -9,7 +9,7 @@ import (
 
 	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/belt/v3/internal/hint"
-	"github.com/mad01/thismoon/buildinfo"
+	"github.com/mad01/moon-kit/buildinfo"
 )
 
 func writeFile(t *testing.T, dir, name, content string) string {

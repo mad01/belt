@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/repofind"
+	"github.com/mad01/moon-kit/repofind"
 )
 
 // nameMatcher is the resolved blocked-name set plus the sanctioned phrases

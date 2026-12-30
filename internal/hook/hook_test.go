@@ -15,7 +15,7 @@ import (
 	"github.com/mad01/belt/v3/internal/guard"
 	"github.com/mad01/belt/v3/internal/hint"
 	"github.com/mad01/belt/v3/internal/ledger"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // The config load is injected, so hook-level tests cover the payload

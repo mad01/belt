@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mad01/thismoon/kit/cslignore"
+	"github.com/mad01/moon-kit/cslignore"
 )
 
 // nulScanChunk is how much of a file one read takes while looking for a
@@ -41,7 +41,7 @@ func AskLines(root, rel string) (lines int, ok bool) {
 	return contentLines(filepath.Join(root, filepath.FromSlash(rel)))
 }
 
-// skippedPath applies the walk's path rules: kit/cslignore's directory
+// skippedPath applies the walk's path rules: moon-kit/cslignore's directory
 // names, symlinked directories (the walk does not follow them), and the
 // root's .cslignore.
 func skippedPath(root, rel string) bool {

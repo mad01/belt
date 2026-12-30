@@ -15,7 +15,7 @@ import (
 	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/belt/v3/internal/guard"
 	"github.com/mad01/belt/v3/internal/hint"
-	"github.com/mad01/thismoon/buildinfo"
+	"github.com/mad01/moon-kit/buildinfo"
 )
 
 // errDoctorWarnings is what `belt doctor` returns when its warnings section
