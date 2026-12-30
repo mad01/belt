@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.4](https://github.com/mad01/belt/compare/v3.2.3...v3.2.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* skip commits the remote already has when checking a push ([#13](https://github.com/mad01/belt/issues/13)) ([40acf4b](https://github.com/mad01/belt/commit/40acf4be36bad95a9153074f80b3db4b20875dc5))
+
 ## [3.2.3](https://github.com/mad01/belt/compare/v3.2.2...v3.2.3) (2026-12-28)
 
 
