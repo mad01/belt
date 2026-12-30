@@ -374,17 +374,37 @@ func factLines(raw string) []string {
 	var out []string
 	for line := range strings.SplitSeq(raw, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "- ") {
-			out = append(out, strings.TrimSpace(line))
+			out = append(out, nameOnce(strings.TrimSpace(line)))
 		}
 	}
 	return out
+}
+
+// nameOnce shortens a fact that opens with a link labeled with its own
+// target, "- [a.md](a.md)", to "- a.md". The store header names the
+// directory, so the second copy of the name would only take budget from
+// other facts. Any other line is returned as it is.
+func nameOnce(fact string) string {
+	link, ok := strings.CutPrefix(fact, "- [")
+	if !ok {
+		return fact
+	}
+	name, rest, ok := strings.Cut(link, "](")
+	if !ok {
+		return fact
+	}
+	rest, ok = strings.CutPrefix(rest, name+")")
+	if !ok {
+		return fact
+	}
+	return "- " + name + rest
 }
 
 // memoryHeader, memoryFact and memoryNote are the block's lines, each with
 // its newline: the sizes fit counts are the lines renderMemory writes.
 func memoryHeader(u MemoryUsage) string {
 	return fmt.Sprintf(
-		"%s (%s) — durable cross-agent facts; open a linked file only when the one-liner isn't enough.\n",
+		"%s (%s) — durable cross-agent facts; open a named file only when the one-liner isn't enough.\n",
 		u.Label,
 		filepath.Dir(u.Path),
 	)

@@ -66,6 +66,30 @@ Read this index at session start.
 	}
 }
 
+func TestAgentMemoryNamesEachFileOnce(t *testing.T) {
+	tests := []struct{ name, line, want string }{
+		{"label is the target", "- [a.md](a.md) — a fact", "- a.md — a fact"},
+		{"label is a title", "- [A fact](a.md) — a fact", "- [A fact](a.md) — a fact"},
+		{"target only starts like the label", "- [a](a.md) — a fact", "- [a](a.md) — a fact"},
+		{"later link", "- see [a.md](a.md)", "- see [a.md](a.md)"},
+		{"unclosed link", "- [a.md] a fact", "- [a.md] a fact"},
+		{"no link", "- a fact", "- a fact"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := memoryHint(t, tt.line+"\n")
+			got := h.Check(Input{Event: EventSessionStart})
+			if got == nil || !strings.HasSuffix(got.Text, "\n  "+tt.want) {
+				t.Fatalf("Check = %+v, want the fact line %q", got, tt.want)
+			}
+			u := usageOf(t, h, "")[0]
+			if want := len(got.Text) + len("\n"); u.Bytes != want {
+				t.Errorf("Bytes = %d, want the %d the block costs", u.Bytes, want)
+			}
+		})
+	}
+}
+
 func TestAgentMemoryRepeatsEverySession(t *testing.T) {
 	h := memoryHint(t, "- [a.md](a.md) — a fact\n")
 	for i := range 2 {
