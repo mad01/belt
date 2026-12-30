@@ -1619,8 +1619,9 @@ two events.
   scanned. The deny names the commit and the field (`commit 1a2b3c4
   message`, `commit 1a2b3c4 author email`). An identity value that repeats
   down the branch is scanned once, named after its newest commit. A commit
-  the base already holds is never read, so an identity already on the
-  remote never denies. A bare `git push` resolves its target through
+  the base or any other tracking ref of that remote already holds is never
+  read (`--not --remotes=<remote>`), so an identity already on the remote
+  never denies, also after a rebase onto a newer main. A bare `git push` resolves its target through
   `@{push}`, else origin and the current branch. `--all`, `--mirror`, and
   `--tags` sweeps check names only, plus the taggers of the tags (see
   **Identity**).
