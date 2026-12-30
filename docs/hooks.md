@@ -3854,6 +3854,9 @@ Injects the shared agent-memory index when a session opens.
   `~/.config/agent-memory-work/MEMORY.md` (machines that have one), keeps
   only the fact bullets, and injects them as session context. A missing store
   renders nothing, so a personal machine never sees a work index.
+- **Names each file once**: a fact that opens with `[a.md](a.md)` is injected
+  as `a.md`, since the store header already gives the directory. A link with
+  a label of its own stays whole.
 - **Caps** the whole injected block at 9,000 bytes: the `belt[agent-memory]`
   prefix, each store's header, its fact lines and any truncation note.
   Claude Code hands the model at most 10,000 characters of one hook's output
