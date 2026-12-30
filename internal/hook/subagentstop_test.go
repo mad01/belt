@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // emitted is one event a test runner archived.

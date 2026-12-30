@@ -14,7 +14,7 @@ import (
 // isolateOverrides points config.OverridesDir at a private temp directory
 // and returns it, created.
 //
-// Pinning HOME is not enough: OverridesDir resolves through kit/confdir,
+// Pinning HOME is not enough: OverridesDir resolves through moon-kit/confdir,
 // which prefers an absolute XDG_CONFIG_HOME, so on a machine that exports
 // one (GitHub's Linux runners do, macOS does not) these tests and the config
 // package's own override tests write into the same real directory while both

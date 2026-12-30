@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mad01/thismoon/kit/cslignore"
+	"github.com/mad01/moon-kit/cslignore"
 )
 
 func TestZoektTerm(t *testing.T) {

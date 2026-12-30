@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/mad01/thismoon/kit/gitloc"
+	"github.com/mad01/moon-kit/gitloc"
 )
 
 // treeLookupBudget bounds the ref lookups one Check makes, all of them

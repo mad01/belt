@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/gitloc"
+	"github.com/mad01/moon-kit/gitloc"
 )
 
 // linked is a loom worktree: its own toplevel and branch, hanging off the

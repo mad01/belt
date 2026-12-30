@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // outgoingKey is the fakeGit key of the log call a push makes for rng.

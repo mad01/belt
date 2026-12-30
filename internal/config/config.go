@@ -30,8 +30,8 @@ import (
 	"github.com/BurntSushi/toml"
 	"gopkg.in/yaml.v3"
 
-	"github.com/mad01/thismoon/kit/confdir"
-	"github.com/mad01/thismoon/kit/internalnames"
+	"github.com/mad01/moon-kit/confdir"
+	"github.com/mad01/moon-kit/internalnames"
 )
 
 // Component is belt's config directory name under the XDG config root.
@@ -469,7 +469,7 @@ func (t Toggle) ExcludesPath(path string) bool {
 // (thismoon ADR-0010). What they can share is a names file each lists under its
 // own include key (thismoon ADR-0016).
 type InternalNames struct {
-	// Include lists shared names files (kit/internalnames) whose
+	// Include lists shared names files (moon-kit/internalnames) whose
 	// blocked_words, allowlist, and allow_phrases are appended to the lists
 	// below at load. A listed file that is missing or fails to parse is a
 	// config error with the same consequence as a broken config.yaml: every

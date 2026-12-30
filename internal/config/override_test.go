@@ -49,7 +49,7 @@ func TestParseOverride(t *testing.T) {
 // returns it, created.
 //
 // Both HOME and XDG_CONFIG_HOME have to be pinned. OverridesDir resolves
-// through kit/confdir, which prefers an absolute XDG_CONFIG_HOME over HOME,
+// through moon-kit/confdir, which prefers an absolute XDG_CONFIG_HOME over HOME,
 // so setting HOME alone leaves the test reading a shared directory on any
 // machine that exports XDG_CONFIG_HOME. GitHub's Linux runners do and macOS
 // does not, which is how this passed locally while CI saw six overrides: the

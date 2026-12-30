@@ -16,7 +16,7 @@ import (
 
 	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/belt/v3/internal/guard"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // pipeGrace bounds how long a run waits for the external's stdout pipe to

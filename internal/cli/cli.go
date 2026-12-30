@@ -22,8 +22,8 @@ import (
 	"github.com/mad01/belt/v3/internal/hint"
 	"github.com/mad01/belt/v3/internal/hook"
 	"github.com/mad01/belt/v3/internal/ledger"
-	"github.com/mad01/thismoon/buildinfo"
-	"github.com/mad01/thismoon/kit/agentdoc/agentcli"
+	"github.com/mad01/moon-kit/agentdoc/agentcli"
+	"github.com/mad01/moon-kit/buildinfo"
 )
 
 // Execute runs the root command. A watcher that delivered items exits with

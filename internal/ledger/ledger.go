@@ -14,8 +14,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/gitloc"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/gitloc"
+	"github.com/mad01/moon-kit/notify"
 )
 
 // Event names match `belt record <event>`; each comment names the Claude

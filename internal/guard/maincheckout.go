@@ -8,7 +8,7 @@ import (
 
 	"github.com/mad01/belt/v3/internal/config"
 	"github.com/mad01/belt/v3/internal/cslindex"
-	"github.com/mad01/thismoon/kit/gitloc"
+	"github.com/mad01/moon-kit/gitloc"
 )
 
 // MainCheckoutID identifies the guard that keeps a repo's main checkout

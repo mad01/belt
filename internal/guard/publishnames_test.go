@@ -24,7 +24,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/mad01/belt/v3/internal/config"
-	"github.com/mad01/thismoon/kit/notify"
+	"github.com/mad01/moon-kit/notify"
 )
 
 const (

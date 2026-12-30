@@ -3457,7 +3457,7 @@ and a ranged Read that would take the agent past a share of the file.
 - **The call fits the file.** `csl_ask` reads a file whole or skips it,
   and by default it reads 6000 lines in one call. For a longer file the
   call sets `max_lines` to the line count rounded up to a hundred. The
-  limits come from thismoon's `kit/cslask`, the package csl's `csl_ask` uses, so the
+  limits come from moon-kit's `cslask`, the package csl's `csl_ask` uses, so the
   two cannot drift apart. No call may ask for more than 20000 lines. For a
   file past that, the reason hands over no `csl_ask` call. It states the
   line count, says `csl_ask` cannot answer from the file, and says to read
@@ -3465,7 +3465,7 @@ and a ranged Read that would take the agent past a share of the file.
 - **Passes a file the `csl_ask` call cannot answer from.** csl's walk
   keeps some files out of the index, name and all, so the call's `f:`
   query finds nothing. Those rules are csl's own. The directory names, the
-  `.cslignore` matcher and the 2 MiB size limit come from thismoon's `kit/cslignore`,
+  `.cslignore` matcher and the 2 MiB size limit come from moon-kit's `cslignore`,
   the package csl's walk uses, so the two cannot drift apart. A file passes
   when a directory on its path is `node_modules`, `vendor`, `__pycache__`,
   `build`, `dist`, `target`, a hidden directory, or a symlink. It passes
@@ -4534,8 +4534,8 @@ cannot afford discovery:
 The one place belt does walk is derivation time, not hook time. The
 blocked-name set behind `write-internal-names` comes from scanning
 `internal_names.workspace_dirs` with the shared
-[`kit/repofind`](https://github.com/mad01/thismoon/blob/main/kit/repofind/README.md)
-package from thismoon. It is the same
+[`repofind`](https://github.com/mad01/moon-kit/blob/main/repofind/README.md)
+package from moon-kit. It is the same
 walker and the same org/repo/dirname derivation the suspenders pre-commit
 guard uses. That is what keeps the session layer and the git layer
 agreeing on what is blocked.
@@ -4572,8 +4572,8 @@ missing key:
 | session dedupe store | `~/.cache/belt/seen-<session>` | all once-per-session hints |
 | agent-memory store paths | `~/.config/agent-memory[-work]/MEMORY.md` | agent-memory |
 | csl shard listing | `~/.config/csl/search-index/` | prefer-csl, read-size, large-read |
-| csl index file size limit | 2 MiB (`kit/cslignore.SizeMax`, the limit csl's index takes) | large-read, read-size |
-| csl_ask lines per call | 6000 by default, 20000 at most (`kit/cslask`, the limits `csl_ask` applies) | large-read, read-size |
+| csl index file size limit | 2 MiB (`moon-kit/cslignore.SizeMax`, the limit csl's index takes) | large-read, read-size |
+| csl_ask lines per call | 6000 by default, 20000 at most (`moon-kit/cslask`, the limits `csl_ask` applies) | large-read, read-size |
 | ledger message cap | 500 bytes | belt record |
 | record budgets | 1 s to locate in git, 300 ms to post | belt record |
 | watcher request timeout | 2 s per poll | belt watch |
