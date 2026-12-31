@@ -1,5 +1,7 @@
 # belt
 
+![belt: guard hooks for coding-agent sessions. A pixel art bear in a big belt holds a no-entry sign.](docs/banner.png)
+
 Guard, hint and ledger hooks for Claude Code sessions. belt inspects tool calls and either denies the risky ones before they run or advises after them, always with a reason the agent can act on. It also records session lifecycle events to a timeline, and can wake an idle session when an item arrives for it.
 
 Named for the layer it adds: suspenders holds up the git side (pre-commit secret scanning and internal-name guard). belt holds up the session side, before anything reaches git.
