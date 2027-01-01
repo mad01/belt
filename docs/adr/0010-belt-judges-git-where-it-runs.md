@@ -3,7 +3,7 @@
 Moved from thismoon [ADR-0058](https://github.com/mad01/thismoon/blob/main/docs/adr/0058-belt-judges-git-where-it-runs.md) when belt left that repo.
 
 **Date:** 2026-12-08
-**Status:** Accepted, amended twice on 2026-12-28
+**Status:** Accepted, amended twice on 2026-12-28 and once on 2027-01-01
 
 **Scope:** `internal/guard`: the directory walk in `gitutil.go`
 (`gitCommandsAt`, `walkSegments`, `resolveDir`) and the guards that read
@@ -167,7 +167,8 @@ passes already. The gaps at the end list where that does not hold.
 - **Text a command only writes to a file is no command** (`maskWriter`). With
   one quoted heredoc into `cat` or `tee`, and around it only commands that
   run no file, the two discard guards leave the body out. The list of those
-  commands is closed, since any other may run the file.
+  commands is closed, since any other may run the file. The third amendment
+  says when the guards read the body all the same.
 
 These gaps stay open:
 
@@ -184,3 +185,66 @@ These gaps stay open:
 - An `ln` or `mv` after the `cd` is read as in `cd x && ...`. file-discard
   follows what they make in a temp or cache folder only. So `cd x; mv
   ~/repo/a.txt .; rm a.txt` passes, as it does with `&&`.
+
+## Third amendment (2027-01-01)
+
+The discard guards deny a command that writes a note with the words of a
+discard in it, when a `git add` or another unlisted step stands beside the
+write. Two wider rules were built for that and dropped, and so was a first way
+to close the heredoc gap they brought to light. What is left only adds
+denials: every call the guards denied before this amendment is denied still.
+
+- **Decision: a heredoc whose end belt cannot place denies the whole call**
+  (`UnsureHeredoc`, `heredocend.go`), as `belt[heredoc]`. Every Bash guard
+  reads past a body with one lexer. Where the shell ends the body at an earlier
+  line than the lexer does, the commands in between read as text. Three
+  spellings of a delimiter are refused: a quote and an expansion in one word
+  (`<<$'EOF'`, `<<"$END"`), a `$` in front of a double quote (`<<$"EOF"`), and
+  under `<<-` one that starts with a tab. The lexer itself does not change, and
+  the check comes after every guard, so a guard denies what it did before, for
+  its own reason. It runs while a built-in Bash guard that can deny is on, one
+  in soft or hint mode not counted.
+- **Decision: written text is data until something may run it**
+  (`judgeWritten`). The second amendment's rule stays as it was: one quoted
+  heredoc into `cat` or `tee`, beside commands of the closed list. A discard
+  guard judges the call without the body first. When belt is in doubt, it
+  judges the call with the body too, and either denial counts. These are the
+  doubts:
+  - The path goes through a folder whose name ends in `.git`, or an unquoted
+    glob or brace list in it may make it such a path (`pathDoubt`).
+  - The command holds a NUL, which bash drops.
+  - A step beside the write may run the file (`mayRunFile`). It has a word
+    that may be `--pre` or `--hostname-bin` for `rg`, `-v` for `printf`, or an
+    option for a shell with `-n`. Or it holds code in a number `printf` works
+    out, or in the index of a variable. A glob counts only when such an option
+    may match it: `*.md` does for `rg`, `src/*.go` does not.
+- **Decision: a test holds the guards to the build before this amendment**
+  (`TestNoWiderThanBase`). It keeps what each Bash guard decided on a fixed set
+  of commands and fails when one that was denied passes. A change that means to
+  let a command through names it in `widenAllowed`, with the reason.
+
+**Rejected: a program named by a variable is not git when belt knows its
+value.** `"$S" --in x` in a loop denies, since `$S` may be git. The rule let it
+pass when the value named another program. A shell by another name was enough to
+get round it (`/bin/Bash`), and so was any program with an option that runs a
+command. The program stays git, and the denial says to write its path out.
+
+**Rejected: written text is data beside a longer list of steps.** The rule let
+git, `gh`, assignments and loops stand beside the write. Reviews found ways for
+the same call to run the file after all. The shell did it in `$((X))`,
+`${X@P}` and `[[ ... -eq 0 ]]`, which run a `$(...)` held in a value. Programs
+did it through an `rg --pre` built by a substitution, and through a hook that
+`git log --output` wrote. A list of safe commands cannot be proven complete, so
+it does not grow.
+
+**Rejected: the lexer stops at a delimiter it is unsure of.** Each guard then
+went on with its reader for text it cannot parse (`walkUnread`), which sees
+less: not what feeds a shell or an interpreter, and not what a redirection
+empties. So calls that were denied before passed, such as `> a.txt; cat > n.md
+<<$'EOF' ...`. A refusal has to deny the call, never hand it to a weaker
+reader.
+
+These gaps stay open. A path through a symlink or a variable may still lead
+into `.git`. An alias or PATH may make `grep` or `cat` another program, and a
+variable set by an earlier call may hold `--pre` for `rg $X foo`. And only the
+command is checked for an unsure heredoc, not a script file a guard opens.

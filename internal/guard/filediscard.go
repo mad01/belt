@@ -109,9 +109,11 @@ func (g *FileDiscard) noteWarnings(note func()) { g.emit = noting(g.emit, note) 
 // A command that loses something only because one cd in it may have failed
 // passes when it loses nothing in either folder (passesBothWays), all
 // readings inside one budget. The text a command only writes to a file is
-// left out (maskWriter).
-func (g *FileDiscard) Check(in Input) *Denial {
-	in.Command = maskWriter(in.Command)
+// left out, unless something may still run it (judgeWritten).
+func (g *FileDiscard) Check(in Input) *Denial { return judgeWritten(in, g.checkCommand) }
+
+// checkCommand is Check for the command with every text in it in view.
+func (g *FileDiscard) checkCommand(in Input) *Denial {
 	deadline := time.Now().Add(g.budget)
 	loss := g.firstLoss(in, nil, deadline)
 	if loss == nil || passesBothWays(in.Command, in.Cwd, func(fork *cdFork) bool {

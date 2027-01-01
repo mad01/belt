@@ -337,6 +337,10 @@ func checkCmd(paths pathsFunc) *cobra.Command {
 					fmt.Fprintf(cmd.OutOrStdout(), "allow %-22s\n", g.ID())
 				}
 			}
+			if d := guard.UnsureHeredoc(in, guards, cfg); d != nil {
+				denied = true
+				fmt.Fprintf(cmd.OutOrStdout(), "DENY  %-22s %s\n", d.Guard, d.Reason)
+			}
 			if denied {
 				os.Exit(1)
 			}
