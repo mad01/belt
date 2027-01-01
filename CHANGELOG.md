@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/mad01/belt/compare/v3.3.0...v3.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **guard:** deny a heredoc whose end belt cannot read ([#20](https://github.com/mad01/belt/issues/20)) ([b440f17](https://github.com/mad01/belt/commit/b440f17fffcad95a0ce250581ddd6aeb4df4c1f1))
+
 ## [3.3.0](https://github.com/mad01/belt/compare/v3.2.4...v3.3.0) (2026-12-30)
 
 
