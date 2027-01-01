@@ -126,11 +126,14 @@ Two tags need care. `worktree` is the linked worktree's toplevel for the payload
 ## Build / install / test
 
 ```bash
+make check    # build, test and lint: the gate
 make build    # produces ./belt binary
 make install  # build + cp to ~/code/bin/belt + adhoc codesign
 make test     # go test ./... + test-js (node --test on pi/test, skipped without node)
 make lint     # golangci-lint run ./...
 ```
+
+A change is done when `make check` passes after the last edit. Report its last lines and its exit code.
 
 ## pi package
 
