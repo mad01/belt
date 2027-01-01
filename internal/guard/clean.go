@@ -29,10 +29,13 @@ func RunClean(in Input, cfg config.Config) (d *Denial, clean bool) {
 }
 
 // RunAdvised is RunClean with the advice the guards in hint mode gave, in
-// guard order. advice is nil whenever d is set.
+// guard order. advice is nil whenever d is set. A Bash call every guard lets
+// through is denied when a heredoc may hide commands from them
+// (UnsureHeredoc).
 func RunAdvised(in Input, cfg config.Config) (d *Denial, clean bool, advice []Advice) {
 	warned := false
-	for _, g := range ForEvent(in.Event, cfg) {
+	guards := ForEvent(in.Event, cfg)
+	for _, g := range guards {
 		if w, ok := g.(warner); ok {
 			w.noteWarnings(func() { warned = true })
 		}
@@ -41,6 +44,9 @@ func RunAdvised(in Input, cfg config.Config) (d *Denial, clean bool, advice []Ad
 			return d, false, nil
 		}
 		advice = append(advice, given...)
+	}
+	if d := UnsureHeredoc(in, guards, cfg); d != nil {
+		return d, false, nil
 	}
 	return nil, !warned && len(advice) == 0, advice
 }

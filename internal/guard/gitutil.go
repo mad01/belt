@@ -47,6 +47,10 @@ type gitInvocation struct {
 	// which git-discard judges as the worst subcommand it may be
 	// (statusExtra).
 	hidden bool
+	// step is the step the call stands in, as a git-discard denial names it
+	// (discardStep), and guess why belt only takes it for git (guessCause),
+	// "" when its words say git.
+	step, guess string
 }
 
 // gitCommandsAt extracts bare `git <sub>` invocations from a shell command,

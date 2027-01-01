@@ -216,9 +216,11 @@ const keepsHeadRule = "belt counts only git add, commit, fetch, pull, merge, sta
 	"and rebase with at most one upstream (with no -c, no --output and no path in .git), a read " +
 	"of the current branch and read-only commands as leaving HEAD alone"
 
+// maxStepText is how many bytes of a step a denial shows.
+const maxStepText = 80
+
 // stepText returns a step's words as one line for a denial, cut short.
 func stepText(tokens []string) string {
-	const maxStepText = 80
 	text := strings.Join(tokens, " ")
 	if len(text) > maxStepText {
 		return text[:maxStepText] + "..."

@@ -1013,7 +1013,7 @@ func TestGitDiscardStashDrop(t *testing.T) {
 				case (tt.pushes || tt.hides || tt.hidesKeeps) && dirty:
 					want = "belt[git-discard]: this discards uncommitted work"
 				case tt.drops || tt.hides:
-					want = "belt[git-discard]: " + stashDropReason
+					want = "belt[git-discard]: this deletes stash entries"
 				}
 				switch {
 				case want == "" && d != nil:
@@ -1026,9 +1026,9 @@ func TestGitDiscardStashDrop(t *testing.T) {
 			})
 		}
 	}
-	if !strings.Contains(stashDropReason, "`git stash list`") ||
-		!strings.Contains(stashDropReason, "WIP commit") {
-		t.Errorf("stash drop reason %q names no `git stash list` or WIP commit", stashDropReason)
+	reason := stashDropReason(gitInvocation{step: "`git stash drop`"})
+	if !strings.Contains(reason, "`git stash list`") || !strings.Contains(reason, "WIP commit") {
+		t.Errorf("stash drop reason %q names no `git stash list` or WIP commit", reason)
 	}
 }
 

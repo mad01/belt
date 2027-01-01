@@ -246,6 +246,7 @@ func (w *shellWalk) walkLines(text string, readTo int, fn func(walkStep)) {
 // too (shellWalk.unsynced).
 func (w *shellWalk) walkUnread(text string, fn func(walkStep)) {
 	w.unsynced = w.unsynced || strings.Contains(text, "$(")
+	w.mem.noteUnreadHeredocs(text)
 	loose := strings.NewReplacer(
 		"\\\n", "", `'`, "", `"`, "", `\`, "",
 		"(", ";", ")", ";", "`", ";", "{", ";", "}", ";",
@@ -271,6 +272,9 @@ func (w *shellWalk) walkCmds(text string, cmds []shellCmd, fn func(walkStep)) {
 	})
 	var arm cdArm
 	for i, c := range cmds {
+		if !w.interpText {
+			w.mem.noteHeredocs(c)
+		}
 		*at = i
 		w.held = heldSpan{at: at, until: until[i]}
 		if !w.prose {

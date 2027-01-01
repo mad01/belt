@@ -345,6 +345,21 @@ guard's "fails open" applies to them. A payload belt cannot read denies
 with `belt[payload]`, and then a config belt cannot read denies with
 `belt[config]` (see Wiring above).
 
+One check comes after them, for a Bash call every guard let through. A heredoc
+whose end belt cannot place denies with `belt[heredoc]`, since the commands
+behind it may have read as its text (`docs/adr/0010`, third amendment):
+
+- It counts a delimiter with a quote and an expansion in one word (`<<$'EOF'`,
+  `<<"$END"`), one with a `$` in front of a double quote (`<<$"EOF"`), and
+  under `<<-` one that starts with a tab. bash, zsh and belt do not end these
+  at the same line.
+- A delimiter in plain quotes passes, `<<'$EOF'` included, and so does one with
+  no quotes. The fix is in the reason: write `<<'EOF'`.
+- It runs while a built-in Bash guard that can deny is on. A guard in soft or
+  hint mode does not count, and the check has no switch of its own.
+- It reads the command, and the text the command hands to a shell. It does not
+  read a script file.
+
 ### git-push-main
 
 Blocks `git push` to `main` or `master` before it happens.
@@ -2060,9 +2075,25 @@ Blocks git commands that throw away uncommitted work.
   - No command holds a `$(...)`, a backtick, a `${...}`, a subshell, a group
     or an assignment, and no other one redirects to a file.
 
-  A step that runs, sources or copies the file keeps the body in view, and so
-  does any git command. The write to `FILE` is judged as it is without the
-  heredoc.
+  The plainest case is a call that is one write and nothing else: `cat >
+  notes.md <<'EOF' ... EOF`. Anything beside the write that is not listed
+  puts the body back in view as commands. A step that runs, sources or copies
+  the file does, and so does any git command, a `git add` included, so write
+  the file in a call of its own. The write to `FILE` is judged as it is
+  without the heredoc.
+
+  A call that keeps to this list may still run the text. So belt also reads
+  the body as commands in these cases, and the reason names the path or the
+  step:
+  - `FILE` goes through a folder whose name ends in `.git`, or has a glob or a
+    brace list outside quotes.
+  - A word of `rg` may be `--pre` or `--hostname-bin`, a word of `printf` may
+    be `-v`, or the file of a syntax check may be an option. `{--pre,x}` may,
+    and so may `*.md`, which can match a file of that name. `src/*.go` and a
+    quoted pattern may not.
+  - `printf` works out a number from text with code in it (`printf %d
+    'path[$(cmd)]'`), or a variable is indexed with such text.
+  - The command holds a NUL byte.
 - **Reads reset, clean, checkout and switch options as git does.** Each
   option comes from a table of the options `git <cmd> -h` lists. Any prefix
   that names one option alone counts as its full name. So `reset --ha` is
@@ -2722,8 +2753,13 @@ Blocks git commands that throw away uncommitted work.
   budget. `git stash`, `switch` and a subcommand belt cannot see keep the
   clean-tree rule alone. Every `git status` of one call shares a 5-second
   budget, and a status that does not answer in it denies, however clean
-  the tree. The reason names the first file
-  that would lose content, or why the losses could not be listed. It also
+  the tree. The reason names the step belt takes for the discard. A long step
+  is cut behind git's subcommand, never in front of it. Then it names the
+  first file that would lose content, or why the losses could not be listed.
+  When belt only guesses that a step runs git, as for `"$S" --in x`, the
+  reason says so: the program is named by a variable belt cannot read. The fix
+  is to write its path out, or to put the steps in a script file and run that
+  file as a command of its own. The reason also
   says that nothing ran, and that belt cannot see the user's message, so a
   go-ahead does not pass the check: save the work first, or hand the user
   `! <command>`.

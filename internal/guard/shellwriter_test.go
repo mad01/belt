@@ -77,7 +77,10 @@ func TestDiscardWriter(t *testing.T) {
 // offset of the command kept.
 func TestMaskWriter(t *testing.T) {
 	const command = "cat > run.sh <<'EOF'\ngit reset --hard\nEOF\necho ok"
-	got := maskWriter(command)
+	got, doubt := maskWriter(command)
+	if doubt != "" {
+		t.Errorf("maskWriter(%q) doubts %q, want none", command, doubt)
+	}
 	if len(got) != len(command) {
 		t.Errorf("maskWriter changed the length from %d to %d", len(command), len(got))
 	}

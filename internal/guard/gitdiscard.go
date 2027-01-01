@@ -27,24 +27,44 @@ const gitGoAhead = "Nothing ran. belt cannot see the user's message, so a go-ahe
 const gitDiscardAsk = gitGoAhead +
 	": save the work first, or let the user run it with `! <command>`."
 
-// stashDropReason is what the model reads when a command may delete stash
-// entries (stashDrops).
-const stashDropReason = "this deletes stash entries. Every worktree of a repo shares one " +
-	"stash list, so an entry may be another session's set-aside work, and a dropped one " +
-	"comes back only through `git fsck` until the next gc. Run `git stash list` to see the " +
-	"entries, and set your own work aside with a WIP commit, not a stash. " + gitGoAhead +
-	": let the user run it with `! <command>`."
+// stashDropReason is what the model reads when the call c may delete stash
+// entries (stashDrops), or only may run git at all (gitInvocation.guess).
+func stashDropReason(c gitInvocation) string {
+	if c.hidden && c.guess != "" {
+		return guessReason(c.guess, c.step)
+	}
+	return "this deletes stash entries (" + c.named() + "). Every worktree of a repo shares one " +
+		"stash list, so an entry may be another session's set-aside work, and a dropped one " +
+		"comes back only through `git fsck` until the next gc. Run `git stash list` to see the " +
+		"entries, and set your own work aside with a WIP commit, not a stash. " + gitGoAhead +
+		": let the user run it with `! <command>`."
+}
+
+// named is the step of the call as a denial names it: as written, and what
+// makes it git when belt only guesses that it is.
+func (c gitInvocation) named() string {
+	if c.guess == "" {
+		return c.step
+	}
+	return c.step + "; " + c.guess + ", so it may run git"
+}
 
 // gitDiscardRule says when a discard the proof reads passes.
 const gitDiscardRule = "It passes only when everything it drops is already in HEAD, " +
 	"its upstream or origin's default branch."
 
-// gitDiscardReason is what the model reads on a deny. why names the first
-// loss or the reason the losses could not be listed; a command the proof
-// does not read passes on a clean tree alone.
-func gitDiscardReason(why error) string {
+// gitDiscardReason is what the model reads on a deny of the call c. It names
+// the discard (gitInvocation.named), then the first loss or the reason the
+// losses could not be listed, why; a command the proof does not read passes
+// on a clean tree alone. A call that is git only by a guess, with a
+// subcommand belt cannot see, gets the guess as its reason (guessReason).
+func gitDiscardReason(c gitInvocation, why error) string {
+	if c.hidden && c.guess != "" {
+		return guessReason(c.guess, c.step)
+	}
+	what := "this discards uncommitted work (" + c.named() + ")"
 	if errors.Is(why, errNoProof) {
-		return "this discards uncommitted work and passes only on a clean tree. " + gitDiscardAsk
+		return what + " and passes only on a clean tree. " + gitDiscardAsk
 	}
 	rule := gitDiscardRule
 	switch {
@@ -53,7 +73,7 @@ func gitDiscardReason(why error) string {
 	case errors.As(why, new(ignoredLoss)):
 		rule = ignoredRule
 	}
-	return "this discards uncommitted work: " + why.Error() + ". " + rule + " " + gitDiscardAsk
+	return what + ": " + why.Error() + ". " + rule + " " + gitDiscardAsk
 }
 
 // GitDiscard blocks git commands that throw away uncommitted work: a stash
@@ -220,9 +240,12 @@ func (g *GitDiscard) Event() string { return EventBash }
 // no git, and a lookup whose output runs nowhere (printsOnly) runs none. A
 // command that denies only because one cd in it may have failed passes when
 // it passes in either folder (passesBothWays). The text a command only
-// writes to a file is left out (maskWriter).
-func (g *GitDiscard) Check(in Input) *Denial {
-	in.Command = maskWriter(in.Command)
+// writes to a file is left out, unless something may still run it
+// (judgeWritten).
+func (g *GitDiscard) Check(in Input) *Denial { return judgeWritten(in, g.checkCommand) }
+
+// checkCommand is Check for the command with every text in it in view.
+func (g *GitDiscard) checkCommand(in Input) *Denial {
 	if _, inert := inertPythonHeredoc(in.Command); inert {
 		return nil
 	}
@@ -277,7 +300,7 @@ type stepScope struct {
 	command string
 	env     func(string) (string, bool)
 	// fallback is the first denial for a name belt cannot tell
-	// (unknownProgramReason), which counts only when no step denies.
+	// (guessReason), which counts only when no step denies.
 	fallback *Denial
 }
 
@@ -299,7 +322,7 @@ func expansionEnv(steps []walkStep, env func(string) (string, bool)) func(string
 // the other steps keep their own reading. A shell an expansion names has
 // its -c script walked as a named shell's (checkShellText). A name belt
 // cannot tell that is handed text (handsText) but no git subcommand denies
-// when no other step does (stepScope.fallback, unknownProgramReason),
+// when no other step does (stepScope.fallback, guessReason),
 // outside the lines of a heredoc an interpreter reads.
 func (g *GitDiscard) checkStep(
 	statuses, lookups context.Context,
@@ -322,7 +345,12 @@ func (g *GitDiscard) checkStep(
 		dir = ""
 	}
 	shifted := fileShifter(steps, i, beside)
+	step, guess := discardStep(scope.steps[i].tokens), ""
+	if rewritten && read.unknown {
+		guess = guessCause(read.word)
+	}
 	if c, drops, hidden := hiddenGit(s, dir); hidden {
+		c.step, c.guess = step, guess
 		shifted = cmp.Or(shifted, ownShifter(s, c))
 		return g.checkHidden(statuses, withWorkTree(c, steps, i, beside), drops, shifted)
 	}
@@ -330,7 +358,8 @@ func (g *GitDiscard) checkStep(
 		if call.moved {
 			dir = ""
 		}
-		c := withWorkTree(gitInvocation{dir: dir, hidden: call.ignored}, steps, i, beside)
+		c := gitInvocation{dir: dir, hidden: call.ignored, step: step}
+		c = withWorkTree(c, steps, i, beside)
 		d := g.judgeUnseen(statuses, c, call.drops, cmp.Or(shifted, interpSettings(s)))
 		return interpHinted(scriptGitHinted(d, call.sub), readsPythonHeredoc(s))
 	}
@@ -340,12 +369,13 @@ func (g *GitDiscard) checkStep(
 			d := g.denyAnyTree(
 				gitInvocation{dir: dir},
 				"may run a program belt cannot name",
-				unknownProgramReason(read.word),
+				guessReason(guess, step),
 			)
 			scope.fallback = cmp.Or(scope.fallback, bash32Hinted(d, s.bash32))
 		}
 		return nil
 	}
+	c.step, c.guess = step, guess
 	fed := fedOperands(s.tokens)
 	if !s.prose && stashDrops(c, fed) {
 		return g.checkStashDrop(c)
@@ -404,18 +434,6 @@ func (g *GitDiscard) checkShellText(
 	return nil
 }
 
-// unknownProgramReason is what the model reads when a command name built
-// from the expansion word names a program belt cannot tell, and the words
-// after it name no git subcommand: it may be git, a shell or another
-// program that runs text it is handed (gitTokens).
-func unknownProgramReason(word string) string {
-	return fmt.Sprintf("belt cannot tell which program `%s` runs, and the words after it "+
-		"name no git subcommand, so it may be git, a shell or another program that runs "+
-		"the text it is handed. Write the program by name (python3, bash, git), or run "+
-		"each git command as a shell command of its own, where belt reads it. %s: let "+
-		"the user run it with `! <command>`.", word, gitGoAhead)
-}
-
 // interpHeredocHint is added to a git-discard denial for a step of a
 // heredoc an interpreter reads: belt reads that text for the git calls it
 // may hand a shell, and one Python form it can prove runs none.
@@ -454,7 +472,7 @@ func (g *GitDiscard) checkDiscard(
 	if g.warnSoft(c, "would discard uncommitted work") {
 		return nil
 	}
-	return Reasonf(GitDiscardID, "%s", gitDiscardReason(why))
+	return Reasonf(GitDiscardID, "%s", gitDiscardReason(c, why))
 }
 
 // judge returns nil when the discard c loses nothing in the tree it
@@ -582,7 +600,7 @@ func writesOutside(c gitInvocation) bool {
 // (stashDrops). The loss is the entry, not the tree, so a clean tree or a
 // proof allows nothing: only an exempt repo allows, and soft mode warns.
 func (g *GitDiscard) checkStashDrop(c gitInvocation) *Denial {
-	return g.denyAnyTree(c, "would delete stash entries", stashDropReason)
+	return g.denyAnyTree(c, "would delete stash entries", stashDropReason(c))
 }
 
 // checkFinalLoss decides one invocation that makes a loss final

@@ -39,6 +39,9 @@ type walkMemory struct {
 	// marks a command that gives exit another meaning (redefinesExit).
 	fork    *cdFork
 	exitSet bool
+	// unsureDoc is the first heredoc of the command whose end belt may not
+	// see, as written (noteHeredocs), "" for none.
+	unsureDoc string
 }
 
 // maxDerivedTexts bounds how many texts one command's walk reads that it
