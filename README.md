@@ -193,6 +193,7 @@ make build
 make install
 make test
 make lint
+make llms
 ```
 
 ## Docs
