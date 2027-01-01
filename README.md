@@ -1,6 +1,6 @@
 # belt
 
-![belt: guard hooks for coding-agent sessions. A pixel art bear in a big belt holds a no-entry sign.](docs/banner.png)
+![belt: guard hooks for coding-agent sessions. A hand-drawn style bear in a big belt holds up a paw to stop a note that says delete all.](docs/banner.png)
 
 Guard, hint and ledger hooks for Claude Code sessions. belt inspects tool calls and either denies the risky ones before they run or advises after them, always with a reason the agent can act on. It also records session lifecycle events to a timeline, and can wake an idle session when an item arrives for it.
 
